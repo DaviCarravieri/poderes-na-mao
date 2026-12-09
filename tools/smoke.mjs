@@ -1,0 +1,77 @@
+// Teste de fumaça: abre a página no Chrome com uma webcam falsa (vídeo .y4m).
+// Uso: node tools/smoke.mjs [--video arquivo.y4m] [--deny] [--blast] [--vanish] [--shots pasta]
+// As bibliotecas da CDN são servidas de node_modules, para rodar sem internet de CDN.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const args = process.argv.slice(2);
+const flag = f => args.includes(f);
+const opt = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const VIDEO = opt('--video', '/tmp/cam720.y4m');
+const SHOTS = opt('--shots', '/tmp/pnm-shots');
+const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const launchArgs = ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`, '--no-proxy-server', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+launchArgs.push(flag('--deny') ? '--deny-permission-prompts' : '--use-fake-ui-for-media-stream');
+const browser = await chromium.launch({ executablePath: CHROME, args: launchArgs });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text()); });
+
+// CDN → node_modules
+const CDN = [
+  ['https://cdn.jsdelivr.net/npm/three@0.170.0/', 'node_modules/three/'],
+  ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/', 'node_modules/@mediapipe/tasks-vision/'],
+];
+await page.route('https://cdn.jsdelivr.net/**', route => {
+  const u = route.request().url();
+  for (const [pre, dir] of CDN) if (u.startsWith(pre)) {
+    const f = path.join(ROOT, dir, u.slice(pre.length).split('?')[0]);
+    if (fs.existsSync(f)) return route.fulfill({ path: f, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
+  }
+  return route.abort();
+});
+
+let failed = false;
+const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed = true; };
+const state = () => page.evaluate(() => window.__app && window.__app.state);
+const waitFor = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const s = await state(); if (s && fn(s)) return s; await page.waitForTimeout(250); } return state(); };
+
+try {
+  await page.goto(base + '?debug');
+  await page.click('#go');
+  if (flag('--deny')) {
+    await page.waitForTimeout(3000);
+    const err = await page.textContent('#err');
+    check(/bloquead/i.test(err || ''), 'câmera negada mostra mensagem: ' + JSON.stringify(err));
+  } else {
+    const s = await waitFor(s => s.hands >= 1, 30000);
+    check(s && s.hands >= 1, 'rastreio encontrou mão (hands=' + (s && s.hands) + ')');
+    check(s && s.fps > 0, 'painel mede FPS (' + (s && s.fps) + ')');
+    await page.screenshot({ path: path.join(SHOTS, 'etapa1.png') });
+    if (flag('--blast') || flag('--vanish')) {
+      const mod = await import(`./scenarios.mjs`);
+      if (flag('--blast')) await mod.blast(page, waitFor, check, SHOTS);
+      if (flag('--vanish')) await mod.vanish(page, waitFor, check, SHOTS);
+    }
+  }
+  check(errors.length === 0, 'sem erros na página' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+} catch (e) { check(false, 'exceção: ' + e.message); }
+await browser.close(); server.close();
+console.log(failed ? 'SMOKE FAIL' : 'SMOKE PASS');
+process.exit(failed ? 1 : 0);

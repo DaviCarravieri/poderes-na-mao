@@ -1,0 +1,33 @@
+/*
+VOICE: brinquedo de efeito especial, escuro e luminoso; a câmera é o palco.
+IDEA: visor de laboratório sobre a cena: o vídeo é a obra, os dados ficam num vidro escuro no canto.
+PICTURE: o próprio vídeo espelhado com o raio-x e os poderes por cima.
+COLOUR and TYPE: preto-azulado, energia ciano #38c8ff; Rajdhani 700 nos títulos, Inter no texto.
+LAYOUT: palco 16:9 em tela cheia, painel no canto superior direito, tela de início centralizada.
+*/
+:root{--bg:#04060c;--ink:#eaf2ff;--muted:#93a6c6;--glass:rgba(6,10,20,.72);--line:rgba(150,200,255,.2);--en:#38c8ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.brand{position:absolute;top:16px;left:20px;font:700 22px/1 Rajdhani,Inter,sans-serif;letter-spacing:.04em;text-shadow:0 0 16px var(--en);pointer-events:none}
+.panel{position:absolute;top:14px;right:14px;width:230px;padding:12px 14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);font-size:13px}
+.panel h2{margin:0 0 8px;font:700 15px/1 Rajdhani,Inter,sans-serif;letter-spacing:.06em;color:var(--en)}
+.panel dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
+.panel dt{color:var(--muted)}
+.panel dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin:10px 0 8px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--en);box-shadow:0 0 10px var(--en)}
+.keys{margin:0;color:var(--muted);font-size:13px}
+kbd{font:600 12px/1 Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink)}
+.start{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(56,200,255,.2),transparent 55%),var(--bg);z-index:5}
+.card{max-width:520px;text-align:center}
+.card h1{font:700 clamp(40px,8vw,60px)/1.05 Rajdhani,Inter,sans-serif;margin:0 0 12px;text-shadow:0 0 28px var(--en)}
+.card p{color:var(--muted);margin:0 0 18px}
+#go{font:600 18px/1 Inter,sans-serif;min-height:54px;padding:0 28px;border:0;border-radius:12px;background:var(--en);color:#02111c;cursor:pointer;box-shadow:0 0 30px rgba(56,200,255,.6)}
+#go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#go:disabled{opacity:.7;cursor:progress}
+.err{color:#ff8a95;min-height:1.5em;margin:14px 0 6px}
+small{color:var(--muted)}
+@media(max-width:600px){.panel{width:auto;left:14px;top:auto;bottom:14px}}

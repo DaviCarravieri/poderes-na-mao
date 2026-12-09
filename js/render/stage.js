@@ -1,0 +1,79 @@
+// Palco Three.js: vídeo espelhado em "cover", composição para o sumiço e bloom.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+const FRAG = `
+uniform sampler2D tVideo, tBg, tMask;
+uniform float uVanish, uHasBg, uHasMask, uDim;
+varying vec2 vUv;
+void main(){
+  vec2 uv = vec2(1. - vUv.x, vUv.y);              // espelho
+  vec3 col = texture2D(tVideo, uv).rgb;
+  if (uHasBg > .5) {
+    float m = uHasMask > .5 ? smoothstep(.35, .75, texture2D(tMask, uv).r) : 0.;
+    col = mix(col, texture2D(tBg, uv).rgb, m * uVanish);
+  }
+  gl_FragColor = vec4(col * uDim, 1.);
+  #include <colorspace_fragment>
+}`;
+
+export function createStage(canvas, video) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, .5, -.5, -10, 10);
+
+  const tex = new THREE.VideoTexture(video);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); blank.needsUpdate = true;
+  const uniforms = {
+    tVideo: { value: tex }, tBg: { value: blank }, tMask: { value: blank },
+    uVanish: { value: 0 }, uHasBg: { value: 0 }, uHasMask: { value: 0 }, uDim: { value: .85 },
+  };
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, depthWrite: false }));
+  quad.renderOrder = -1;
+  scene.add(quad);
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .9, .45, .9);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  let quality = 'alta', vw = 1, vh = 1;
+  function layout() {
+    const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight, A = W / H;
+    const pr = quality === 'alta' ? Math.min(devicePixelRatio || 1, 2) : quality === 'media' ? 1 : .75;
+    renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+    composer.setPixelRatio(pr); composer.setSize(W, H);
+    const bs = quality === 'alta' ? 1 : .5;
+    bloom.resolution.set(W * bs, H * bs);
+    bloom.enabled = quality !== 'leve';
+    camera.left = -A / 2; camera.right = A / 2; camera.updateProjectionMatrix();
+    const va = (video.videoWidth || 16) / (video.videoHeight || 9);
+    if (A > va) { vw = A; vh = A / va; } else { vh = 1; vw = va; } // cover
+    quad.scale.set(vw, vh, 1);
+  }
+  addEventListener('resize', layout);
+  video.addEventListener('loadedmetadata', layout);
+  layout();
+
+  return {
+    scene, camera, renderer,
+    // ponto normalizado do vídeo (já espelhado) → mundo
+    toScene: p => new THREE.Vector3((p.x - .5) * vw, -(p.y - .5) * vh, 0),
+    // tamanho em "altura de vídeo" → mundo
+    toSceneLen: l => l * vh,
+    get quality() { return quality; },
+    setQuality(q) { quality = q; layout(); },
+    setBackground(t) { uniforms.tBg.value = t || blank; uniforms.uHasBg.value = t ? 1 : 0; },
+    setMask(t) { uniforms.tMask.value = t || blank; uniforms.uHasMask.value = t ? 1 : 0; },
+    setVanish(v) { uniforms.uVanish.value = v; },
+    setDim(v) { uniforms.uDim.value = v; },
+    render() { composer.render(); },
+  };
+}
