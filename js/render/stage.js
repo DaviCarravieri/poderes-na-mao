@@ -14,7 +14,14 @@ void main(){
   vec2 uv = vec2(1. - vUv.x, vUv.y);              // espelho
   vec3 col = texture2D(tVideo, uv).rgb;
   if (uHasBg > .5) {
-    float m = uHasMask > .5 ? smoothstep(.35, .75, texture2D(tMask, uv).r) : 0.;
+    float m = 0.;
+    if (uHasMask > .5) {                           // dilata a máscara um pouco: some a borda da pessoa
+      vec2 o = vec2(2.5/320., 2.5/180.);
+      m = texture2D(tMask, uv).r;
+      m = max(m, max(texture2D(tMask, uv + vec2(o.x, 0.)).r, texture2D(tMask, uv - vec2(o.x, 0.)).r));
+      m = max(m, max(texture2D(tMask, uv + vec2(0., o.y)).r, texture2D(tMask, uv - vec2(0., o.y)).r));
+      m = smoothstep(.2, .6, m);
+    }
     col = mix(col, texture2D(tBg, uv).rgb, m * uVanish);
   }
   gl_FragColor = vec4(col * uDim, 1.);

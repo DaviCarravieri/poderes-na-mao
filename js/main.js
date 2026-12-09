@@ -7,16 +7,21 @@ import { dedupe } from './gestures/geometry.js';
 import { createBlast, stepBlast, forceFire } from './gestures/blast.js';
 import { createBeam } from './render/beam.js';
 import { createSfx } from './sfx.js';
+import { vanishAt } from './gestures/vanish.js';
+import { palmCenter } from './gestures/geometry.js';
+import { createSegmenter } from './vision/segmenter.js';
+import { createSmoke } from './render/smoke.js';
+import * as THREE from 'three';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const QUALITIES = ['alta', 'media', 'leve'];
 const $ = id => document.getElementById(id);
 const video = $('vid'), canvas = $('cv');
 
-const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: null, blast: 'idle', charge: 0 };
-if (DEBUG) window.__app = { state };
+const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: null, blast: 'idle', charge: 0, hasBg: false, vanish: 0, vanishing: false };
+if (DEBUG) window.__app = { state, THREE: null };
 
-let stage, skeleton, panel, tracker, beam, sfx, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
+let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
 
 async function start() {
   const btn = $('go'), err = $('err');
@@ -30,6 +35,9 @@ async function start() {
     stage = createStage(canvas, video);
     skeleton = createSkeleton(stage);
     beam = createBeam(stage);
+    smoke = createSmoke(stage);
+    if (DEBUG) Object.assign(window.__app, { stage, THREE });
+    $('bar').hidden = false;
     panel = createPanel($('panel')); panel.setVisible(true);
     $('start').remove();
     state.started = true;
@@ -54,13 +62,30 @@ function loop(now) {
   let view = DEBUG && window.__fakeHands ? window.__fakeHands(now) : hands;
   const aspect = (video.videoWidth || 16) / (video.videoHeight || 9);
   view = dedupe(view, aspect);
-  blast = stepBlast(blast, view, dt, now, aspect);
+  frameNo++;
+  if (segmenter && state.hasBg && (vanishT >= 0 || frameNo % 3 === 0)) { try { segmenter.update(video, now); } catch (e) { console.warn(e); } }
+
+  if (vanishT >= 0) {
+    const v = vanishAt((now - vanishT) / 1000);
+    if (v.burst && !lastBurst) {
+      const x = view.length ? view.reduce((a, h) => a + palmCenter(h).x, 0) / view.length : .5;
+      smoke.burst({ x: .5 + (x - .5) * .5, y: .55 }, .42);
+    }
+    lastBurst = v.burst;
+    state.vanish = state.hasBg ? v.amount : 0;
+    if (v.done) { vanishT = -1; state.vanish = 0; }
+  }
+  state.vanishing = vanishT >= 0;
+  stage.setVanish(state.vanish);
+
+  blast = state.vanish > 0 ? createBlast() : stepBlast(blast, view, dt, now, aspect);
   state.blast = blast.phase; state.charge = blast.charge;
 
   state.hands = view.length;
   state.confidence = view.length ? view.reduce((s, h) => s + h.score, 0) / view.length : null;
-  skeleton.update(view);
+  skeleton.update(state.vanish > 0 ? [] : view);
   beam.update(blast, dt, now);
+  smoke.update(dt);
   sfx.update(blast);
   stage.setDim(.85 - .3 * (blast.phase === 'firing' ? 1 : blast.charge));
   panel.update({ fps: state.fps, hands: state.hands, confidence: state.confidence, quality: state.quality, blast: blast.phase, charge: blast.charge });
@@ -68,11 +93,41 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+export function triggerVanish() {
+  if (vanishT >= 0) return;
+  vanishT = performance.now(); lastBurst = false;
+  if (!state.hasBg) toast('Grave o fundo primeiro: aí você some de verdade.');
+}
+
+async function captureBackground() {
+  const b = $('bg'), c = $('count');
+  b.disabled = true;
+  const segP = segmenter ? Promise.resolve(segmenter) : createSegmenter().catch(e => { console.warn(e); return null; });
+  for (let i = 3; i > 0; i--) { c.textContent = `Saia da frente da câmera… ${i}`; await new Promise(r => setTimeout(r, 1000)); }
+  const cv = document.createElement('canvas'); cv.width = video.videoWidth; cv.height = video.videoHeight;
+  cv.getContext('2d').drawImage(video, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  stage.setBackground(tex);
+  segmenter = await segP;
+  if (segmenter) stage.setMask(segmenter.texture);
+  state.hasBg = !!segmenter;
+  c.textContent = segmenter ? 'Fundo gravado. Pode voltar!' : 'Não deu para carregar o recorte da pessoa.';
+  setTimeout(() => { c.textContent = ''; }, 1500);
+  b.disabled = false; b.classList.toggle('done', state.hasBg); b.textContent = 'Regravar fundo';
+}
+
 $('go').addEventListener('click', start);
+$('bg').addEventListener('click', captureBackground);
 addEventListener('keydown', e => {
   if (!state.started || e.repeat) return;
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); blast = forceFire(blast); }
+  else if (k === 'v') triggerVanish();
   else if (k === 'h') skeleton.setVisible(!skeleton.visible);
   else if (k === 'p') panel.setVisible(!panel.visible);
   else if (k === 'q') { state.quality = QUALITIES[(QUALITIES.indexOf(state.quality) + 1) % 3]; stage.setQuality(state.quality); }

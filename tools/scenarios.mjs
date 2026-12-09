@@ -41,4 +41,31 @@ export async function blast(page, waitFor, check, shots) {
   await page.evaluate(() => { window.__fakeHands = null; });
 }
 
-export async function vanish() { throw new Error('cenário de sumiço ainda não existe'); }
+export async function vanish(page, waitFor, check, shots) {
+  await page.keyboard.press('v');
+  await page.waitForTimeout(400);
+  const toast = await page.textContent('#toast');
+  check(/fundo primeiro/i.test(toast || ''), 'sumir sem fundo avisa (' + JSON.stringify(toast) + ')');
+  await waitFor(s => !s.vanishing, 6000);
+  await page.click('#bg');
+  let s = await waitFor(s => s.hasBg, 8000);
+  check(s.hasBg, 'gravar fundo guarda a foto');
+  await page.keyboard.press('v');
+  s = await waitFor(s => s.vanish >= 1, 4000);
+  check(s.vanish >= 1, 'selo/tecla V faz sumir (vanish=' + s.vanish + ')');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(shots, 'sumido.png') });
+  s = await waitFor(s => !s.vanishing && s.vanish === 0, 8000);
+  check(!s.vanishing && s.vanish === 0, 'reaparece depois');
+}
+
+// inspeção manual: fundo vermelho e sumiço total para ver o recorte
+export async function maskRed(page, waitFor, check, shots) {
+  await page.click('#bg');
+  await waitFor(s => s.hasBg, 8000);
+  await page.evaluate(() => { const { stage, THREE } = window.__app; const c = document.createElement('canvas'); c.width = c.height = 4;
+    const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 4, 4); stage.setBackground(new THREE.CanvasTexture(c)); window.__app.state.vanish = 1; });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(shots, 'mascara.png') });
+  check(true, 'captura da máscara salva');
+}
