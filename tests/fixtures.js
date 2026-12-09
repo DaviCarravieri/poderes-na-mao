@@ -21,3 +21,16 @@ function build(tpl, { cx = .5, cy = .7, k = .1, side = 'Right', rotY = 0, aspect
 }
 export const openHand = o => build(OPEN, o);
 export const fist = o => build(FIST, o);
+
+// Duas mãos abertas lado a lado (palmas a 1,2 × escala), como no gesto de carregar.
+export function pair({ cx = .5, cy = .7, k = .1, rotY = 0, aspect = ASPECT } = {}) {
+  const off = .6 * k / aspect;
+  return [openHand({ cx: cx - off, cy, k, side: 'Left', rotY, aspect }), openHand({ cx: cx + off, cy, k, side: 'Right', rotY, aspect })];
+}
+
+// Roda uma função de quadros por `sec` segundos a 30 FPS. frame(t) → Hand[].
+export function run(step, state, frame, sec, t0 = 0) {
+  const dt = 1 / 30; let t = t0;
+  for (let i = 0; i < Math.round(sec * 30); i++) { t += dt; state = step(state, frame(t), dt, t * 1000, ASPECT); }
+  return { state, t };
+}
