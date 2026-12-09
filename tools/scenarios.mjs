@@ -1,0 +1,44 @@
+// Cenários do teste de fumaça com mãos falsas injetadas (precisa de ?debug).
+import path from 'node:path';
+
+// Instala window.__fakeHands no navegador. mode: 'pair' | 'lower' | 'none'
+async function fake(page) {
+  await page.evaluate(() => {
+    const OPEN = [[0,0],[-.3,-.2],[-.45,-.4],[-.55,-.55],[-.65,-.7],[-.25,-.9],[-.28,-1.3],[-.3,-1.55],[-.32,-1.75],[0,-1],[0,-1.45],[0,-1.7],[0,-1.95],[.22,-.92],[.25,-1.32],[.27,-1.55],[.28,-1.75],[.4,-.8],[.47,-1.1],[.52,-1.28],[.56,-1.45]];
+    const A = 16 / 9;
+    const hand = (cx, cy, k, side, rot = 0) => ({ handedness: side, score: .97,
+      points: OPEN.map(([x, y]) => { const lx = x * (side === 'Left' ? -1 : 1) * k; return { x: cx + lx * Math.cos(rot) / A, y: cy + y * k, z: -lx * Math.sin(rot) }; }) });
+    const pair = (cy, k, rot = 0) => [hand(.5 - .6 * k / A, cy, k, 'Left', rot), hand(.5 + .6 * k / A, cy, k, 'Right', rot)];
+    window.__sim = { mode: 'pair', growAt: 0 };
+    window.__fakeHands = now => {
+      const s = window.__sim, st = window.__app.state;
+      if (s.mode === 'none') return [];
+      if (s.mode === 'lower') return pair(1.05, .13);
+      if (st.blast === 'charged' && !s.growAt) s.growAt = now;
+      const k = .1 * (1 + (s.growAt ? Math.min(.3, (now - s.growAt) / 400 * .3) : 0));
+      return pair(.62, k, s.rot || 0);
+    };
+  });
+}
+
+export async function blast(page, waitFor, check, shots) {
+  await fake(page);
+  let s = await waitFor(s => s.blast === 'charging', 5000);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(shots, 'carga.png') });
+  s = await waitFor(s => s.blast === 'firing', 15000);
+  check(s.blast === 'firing', 'mãos juntas carregam e o empurrão dispara (fase=' + s.blast + ')');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(shots, 'disparo.png') });
+  await page.evaluate(() => { window.__sim.rot = 1.2; });
+  await page.waitForTimeout(800);
+  const side = await waitFor(s => s.blast === 'firing', 100);
+  check(side.blast === 'firing', 'raio continua ao mirar de lado');
+  await page.screenshot({ path: path.join(shots, 'disparo-lado.png') });
+  await page.evaluate(() => { window.__sim.mode = 'lower'; });
+  s = await waitFor(s => s.blast === 'idle', 5000);
+  check(s.blast === 'idle', 'abaixar as mãos para o raio (fase=' + s.blast + ')');
+  await page.evaluate(() => { window.__fakeHands = null; });
+}
+
+export async function vanish() { throw new Error('cenário de sumiço ainda não existe'); }
