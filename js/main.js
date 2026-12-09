@@ -15,6 +15,9 @@ import * as THREE from 'three';
 import { predict, SEAL } from './gestures/seal.js';
 import { loadModel, createTrainer } from './ui/train.js';
 import { createAutoQuality, LEVELS } from './ui/quality.js';
+import { cameraError } from './ui/errors.js';
+
+window.__loaded = true;
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const $ = id => document.getElementById(id);
@@ -51,9 +54,7 @@ async function start() {
   } catch (e) {
     console.warn(e);
     btn.disabled = false; btn.textContent = 'Tentar de novo';
-    err.textContent = e?.name === 'NotAllowedError' ? 'Câmera bloqueada: libere no cadeado da barra de endereço e tente de novo.'
-      : e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? 'Nenhuma webcam encontrada.'
-      : 'Algo deu errado: ' + (e?.message || e);
+    err.textContent = cameraError(e);
   }
 }
 
@@ -61,7 +62,8 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   state.fps = state.fps ? state.fps * .9 + (1 / Math.max(dt, 1e-3)) * .1 : 1 / Math.max(dt, 1e-3);
 
-  if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+  const newFrame = video.readyState >= 2 && video.currentTime !== lastVideoTime;
+  if (newFrame) {
     lastVideoTime = video.currentTime;
     try { hands = tracker.detect(video, now); } catch (e) { console.warn(e); }
   }
@@ -73,7 +75,7 @@ function loop(now) {
   const aspect = (video.videoWidth || 16) / (video.videoHeight || 9);
   view = dedupe(view, aspect);
   frameNo++;
-  if (segmenter && state.hasBg && (vanishT >= 0 || frameNo % 3 === 0)) { try { segmenter.update(video, now); } catch (e) { console.warn(e); } }
+  if (segmenter && state.hasBg && vanishT >= 0 && newFrame) { try { segmenter.update(video, now); } catch (e) { console.warn(e); } }
 
   if (vanishT >= 0) {
     const v = vanishAt((now - vanishT) / 1000);

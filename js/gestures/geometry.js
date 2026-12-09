@@ -28,14 +28,15 @@ export function isOpen(hand) {
   return n >= 3;
 }
 
-// Vetor normal da palma (unitário). Mesma convenção para as duas mãos:
-// palma de frente para a câmera → z positivo.
+// Vetor normal da palma (unitário), sempre virado para a câmera (z negativo no MediaPipe).
+// Não usa o rótulo esquerda/direita: o MediaPipe troca esse rótulo com frequência
+// quando as mãos se encostam, e a palma nunca fica de costas durante o disparo.
 export function palmNormal(hand, aspect) {
   const p = hand.points, o = p[0];
   const a = { x: (p[5].x - o.x) * aspect, y: p[5].y - o.y, z: p[5].z - o.z };
   const b = { x: (p[17].x - o.x) * aspect, y: p[17].y - o.y, z: p[17].z - o.z };
-  const s = hand.handedness === 'Left' ? -1 : 1;
-  const n = { x: (a.y * b.z - a.z * b.y) * s, y: (a.z * b.x - a.x * b.z) * s, z: (a.x * b.y - a.y * b.x) * s };
+  const n = { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+  if (n.z > 0) { n.x = -n.x; n.y = -n.y; n.z = -n.z; }
   const m = Math.hypot(n.x, n.y, n.z) || 1;
   return { x: n.x / m, y: n.y / m, z: n.z / m };
 }

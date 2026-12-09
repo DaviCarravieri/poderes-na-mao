@@ -16,7 +16,7 @@ export const BLAST = {
 };
 
 export function createBlast() {
-  return { phase: 'idle', charge: 0, origin: null, aim: { x: 0, y: 0, z: 1 }, lostMs: 0, scaleHist: [] };
+  return { phase: 'idle', charge: 0, origin: null, aim: { x: 0, y: 0, z: -1 }, lostMs: 0, scaleHist: [] };
 }
 
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -58,9 +58,13 @@ export function stepBlast(state, rawHands, dt, nowMs, aspect) {
     together = isOpen(a) && isOpen(b) && palmCenter(a).y < BLAST.lowerY && palmCenter(b).y < BLAST.lowerY && dist(palmCenter(a), palmCenter(b), aspect) < BLAST.togetherDist * scale;
   }
 
+  // uma das mãos sumiu por pouco tempo (comum com as mãos encostadas): segura a carga e o histórico
+  const lostMs = !together && hands.length < 2 && state.charge > 0 ? state.lostMs + dt * 1000 : 0;
+  if (lostMs > 0 && lostMs <= BLAST.lostMs) return { ...state, lostMs, origin: hands.length ? originOf(hands) : state.origin };
+
   const charge = together ? Math.min(1, state.charge + dt / BLAST.chargeSec) : Math.max(0, state.charge - dt / BLAST.decaySec);
   const scaleHist = together ? [...state.scaleHist, { t: nowMs, s: scale }].filter(h => nowMs - h.t <= BLAST.pushWindowMs) : [];
-  const next = { ...state, charge, scaleHist, phase: phaseOf(charge), origin: hands.length ? originOf(hands) : state.origin };
+  const next = { ...state, charge, scaleHist, lostMs: 0, phase: phaseOf(charge), origin: hands.length ? originOf(hands) : state.origin };
 
   if (together && charge >= BLAST.fireMinCharge && scaleHist.length >= 3) {
     const min = Math.min(...scaleHist.map(h => h.s));

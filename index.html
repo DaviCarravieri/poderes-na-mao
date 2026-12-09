@@ -96,5 +96,14 @@
   <p class="foot">Feito por Davi Carravieri · <a href="https://github.com/DaviCarravieri/poderes-na-mao">código no GitHub</a></p>
 </section>
 <script type="module" src="js/main.js"></script>
+<script>
+  // Se as bibliotecas (Three.js, MediaPipe) não carregarem, o botão não faria nada: avisa.
+  setTimeout(function () {
+    if (window.__loaded) return;
+    var e = document.getElementById('err'), b = document.getElementById('go');
+    if (e) e.textContent = 'Não deu para carregar as bibliotecas da página. A rede pode estar bloqueando cdn.jsdelivr.net: tente outra rede ou recarregue.';
+    if (b) b.disabled = true;
+  }, 7000);
+</script>
 </body>
 </html>

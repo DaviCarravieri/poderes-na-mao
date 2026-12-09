@@ -9,9 +9,8 @@ const MW = 320, MH = 180; // a máscara é reduzida: o shader suaviza a borda
 export async function createSegmenter() {
   const fs = await getFileset();
   const opts = delegate => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
-  let seg;
-  try { seg = await ImageSegmenter.createFromOptions(fs, opts('GPU')); }
-  catch { seg = await ImageSegmenter.createFromOptions(fs, opts('CPU')); }
+  // CPU: o modelo é pequeno, e evita um segundo contexto WebGL e a cópia GPU→CPU da máscara
+  const seg = await ImageSegmenter.createFromOptions(fs, opts('CPU'));
 
   const data = new Uint8Array(MW * MH);
   const texture = new THREE.DataTexture(data, MW, MH, THREE.RedFormat, THREE.UnsignedByteType);

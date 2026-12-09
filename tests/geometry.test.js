@@ -26,10 +26,20 @@ test('dedupe mantém duas mãos separadas', () => {
 });
 test('palmNormal de mão de frente aponta para a câmera', () => {
   const n = palmNormal(openHand(), ASPECT);
-  assert.ok(Math.abs(Math.abs(n.z) - 1) < 1e-6);
+  assert.ok(Math.abs(n.z + 1) < 1e-6, 'z=' + n.z); // MediaPipe: z negativo = perto da câmera
   assert.ok(Math.abs(Math.hypot(n.x, n.y, n.z) - 1) < 1e-9);
 });
 test('palmNormal das duas mãos de frente tem o mesmo sentido', () => {
   const l = palmNormal(openHand({ side: 'Left' }), ASPECT), r = palmNormal(openHand({ side: 'Right' }), ASPECT);
   assert.ok(l.z * r.z > 0);
+});
+
+test('palmNormal não depende do rótulo de mão (que o MediaPipe troca)', () => {
+  const h = openHand({ rotY: -.6 }), t = { ...h, handedness: 'Left' };
+  const a = palmNormal(h, ASPECT), b = palmNormal(t, ASPECT);
+  assert.ok(Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.z - b.z) < 1e-9);
+});
+test('palmNormal de palma virada para a direita da tela tem x positivo', () => {
+  assert.ok(palmNormal(openHand({ rotY: -1.2 }), ASPECT).x > .5);
+  assert.ok(palmNormal(openHand({ side: 'Left', rotY: -1.2 }), ASPECT).x > .5);
 });

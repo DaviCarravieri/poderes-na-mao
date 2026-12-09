@@ -31,7 +31,7 @@ const browser = await chromium.launch({ executablePath: CHROME, args: launchArgs
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/favicon|^INFO:/.test(m.text())) errors.push('console: ' + m.text()); });
 
 // CDN → node_modules
 const CDN = [
@@ -46,6 +46,7 @@ await page.route('https://cdn.jsdelivr.net/**', route => {
   }
   return route.abort();
 });
+if (flag('--nocdn')) await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
 
 let failed = false;
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) failed = true; };
@@ -54,8 +55,13 @@ const waitFor = async (fn, ms) => { const t = Date.now(); while (Date.now() - t 
 
 try {
   await page.goto(base + '?debug');
-  await page.click('#go');
-  if (flag('--deny')) {
+  if (!flag('--nocdn')) await page.click('#go');
+  if (flag('--nocdn')) {
+    await page.waitForTimeout(9000);
+    const err = await page.textContent('#err');
+    check(/bibliotecas|internet|rede/i.test(err || ''), 'CDN bloqueada mostra mensagem: ' + JSON.stringify(err));
+    errors.length = 0; // os erros de carregamento são esperados aqui
+  } else if (flag('--deny')) {
     await page.waitForTimeout(3000);
     const err = await page.textContent('#err');
     check(/bloquead/i.test(err || ''), 'câmera negada mostra mensagem: ' + JSON.stringify(err));

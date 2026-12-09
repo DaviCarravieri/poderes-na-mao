@@ -64,8 +64,10 @@ export async function maskRed(page, waitFor, check, shots) {
   await page.click('#bg');
   await waitFor(s => s.hasBg, 8000);
   await page.evaluate(() => { const { stage, THREE } = window.__app; const c = document.createElement('canvas'); c.width = c.height = 4;
-    const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 4, 4); stage.setBackground(new THREE.CanvasTexture(c)); window.__app.state.vanish = 1; });
-  await page.waitForTimeout(1500);
+    const g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 4, 4); stage.setBackground(new THREE.CanvasTexture(c)); });
+  await page.keyboard.press('v');
+  await waitFor(s => s.vanish >= 1, 4000);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(shots, 'mascara.png') });
   check(true, 'captura da máscara salva');
 }

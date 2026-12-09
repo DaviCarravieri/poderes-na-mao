@@ -61,7 +61,7 @@ test('abaixar_para', () => {
 
 test('mira_segue_maos', () => {
   const f = firing();
-  const { state } = run(stepBlast, f.state, () => pair({ rotY: 1.2 }), 20 / 30, f.t);
+  const { state } = run(stepBlast, f.state, () => pair({ rotY: -1.2 }), 20 / 30, f.t);
   assert.equal(state.phase, 'firing');
   assert.ok(state.aim.x > .5, 'aim.x=' + state.aim.x);
 });
@@ -76,4 +76,25 @@ test('forceFire_exige_carga_minima', () => {
   assert.equal(forceFire(createBlast()).phase, 'idle');
   const { state } = run(stepBlast, createBlast(), () => pair(), .6);
   assert.equal(forceFire(state).phase, 'firing');
+});
+
+test('empurrão dispara mesmo se uma mão some por um quadro', () => {
+  const c = charged();
+  const { state } = run(stepBlast, c.state, t => {
+    const f = Math.round((t - c.t) * 30);
+    const hs = pair({ k: .1 * (1 + Math.min(.3, (t - c.t) / .3 * .3)) });
+    return f === 4 ? [hs[1]] : hs;
+  }, .4, c.t);
+  assert.equal(state.phase, 'firing');
+});
+
+test('mão some por pouco tempo: carga não cai', () => {
+  const c = charged();
+  const { state } = run(stepBlast, c.state, () => [openHand()], .2, c.t);
+  assert.equal(state.charge, 1);
+});
+
+test('mão some por muito tempo: carga cai', () => {
+  const c = charged();
+  assert.ok(run(stepBlast, c.state, () => [openHand()], .8, c.t).state.charge < 1);
 });
