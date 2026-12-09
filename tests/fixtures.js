@@ -34,3 +34,24 @@ export function run(step, state, frame, sec, t0 = 0) {
   for (let i = 0; i < Math.round(sec * 30); i++) { t += dt; state = step(state, frame(t), dt, t * 1000, ASPECT); }
   return { state, t };
 }
+
+// Selo: mão direita com indicador e médio para cima, mão esquerda fechada segurando logo abaixo.
+// jitter desloca cada ponto um pouco, para simular amostras diferentes.
+const TWO_UP = OPEN.map(([x, y], i) => ([16, 20].includes(i) ? [x, -.75] : [15, 19].includes(i) ? [x, -1.05] : [4].includes(i) ? [-.1, -.8] : [x, y]));
+function jitter(hand, j, rnd) {
+  return { ...hand, points: hand.points.map(p => ({ x: p.x + (rnd() - .5) * j, y: p.y + (rnd() - .5) * j, z: p.z })) };
+}
+export function rng(seed = 1) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+export function sealHands({ cx = .5, cy = .65, k = .1, j = .006, rnd = rng() } = {}) {
+  return [jitter(build(FIST, { cx: cx - .01, cy: cy + .9 * k, k: k * .9, side: 'Left' }), j, rnd), jitter(build(TWO_UP, { cx, cy, k, side: 'Right' }), j, rnd)];
+}
+export function otherHands({ i = 0, j = .006, rnd = rng(7) } = {}) {
+  const k = .08 + .04 * rnd();
+  const kinds = [
+    () => pair({ k, cy: .5 + .3 * rnd() }),
+    () => [openHand({ cx: .3 + .4 * rnd(), k })],
+    () => [openHand({ cx: .3, side: 'Left', k }), openHand({ cx: .7, k })],
+    () => [fist({ cx: .5, k })],
+  ];
+  return kinds[i % kinds.length]().map(h => jitter(h, j, rnd));
+}

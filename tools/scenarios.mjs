@@ -69,3 +69,15 @@ export async function maskRed(page, waitFor, check, shots) {
   await page.screenshot({ path: path.join(shots, 'mascara.png') });
   check(true, 'captura da máscara salva');
 }
+
+export async function train(page, waitFor, check, shots) {
+  await page.keyboard.press('t');
+  check(await page.isVisible('#trainer'), 'tecla T abre o treino');
+  await page.click('[data-rec="seal"]');
+  await page.waitForTimeout(8500);
+  const n = Number(await page.textContent('#t-seal'));
+  check(n >= 10, 'gravar SELO por 5 s junta amostras (' + n + '; Chrome de teste roda a ~10 FPS)');
+  await page.screenshot({ path: path.join(shots, 'treino.png') });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('seal-model') || '{"samples":[]}').samples.length);
+  check(saved === n, 'modelo salvo no navegador (' + saved + ')');
+}

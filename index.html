@@ -36,12 +36,29 @@
       <dt>Energy Blast</dt><dd id="p-blast">parado</dd>
     </dl>
     <div class="meter" aria-label="Carga"><b id="p-charge"></b></div>
-    <p class="keys"><kbd>H</kbd> raio-x · <kbd>P</kbd> painel · <kbd>Q</kbd> qualidade: <span id="p-quality">alta</span> · <kbd>V</kbd> sumir</p>
+    <p class="keys"><kbd>H</kbd> raio-x · <kbd>P</kbd> painel · <kbd>Q</kbd> qualidade: <span id="p-quality">alta</span> · <kbd>V</kbd> sumir · <kbd>T</kbd> treinar</p>
   </aside>
 
   <nav id="bar" class="bar" hidden>
     <button id="bg" type="button">Gravar fundo</button>
+    <button id="train" type="button">Treinar selo</button>
   </nav>
+  <aside id="trainer" class="trainer" hidden>
+    <h2>Treinar o selo</h2>
+    <p>Grave uns segundos fazendo o selo e uns segundos fazendo outros gestos (acenar, mãos abertas, mãos paradas). O classificador aprende com os seus exemplos, aqui no navegador.</p>
+    <dl><dt>Amostras do selo</dt><dd id="t-seal">0</dd><dt>Outros gestos</dt><dd id="t-other">0</dd></dl>
+    <div class="row">
+      <button type="button" data-rec="seal">Gravar SELO (5 s)</button>
+      <button type="button" data-rec="other">Gravar OUTROS (5 s)</button>
+    </div>
+    <p id="t-status" class="status" role="status"></p>
+    <div class="row">
+      <button type="button" id="t-export">Exportar JSON</button>
+      <button type="button" id="t-clear">Apagar</button>
+      <button type="button" id="t-close">Fechar</button>
+    </div>
+    <textarea id="t-json" rows="3" readonly hidden aria-label="Modelo em JSON"></textarea>
+  </aside>
   <div id="count" class="count" aria-live="assertive"></div>
   <div id="toast" class="toast" role="status"></div>
 

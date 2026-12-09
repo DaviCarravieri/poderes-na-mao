@@ -64,10 +64,11 @@ try {
     check(s && s.hands >= 1, 'rastreio encontrou mão (hands=' + (s && s.hands) + ')');
     check(s && s.fps > 0, 'painel mede FPS (' + (s && s.fps) + ')');
     await page.screenshot({ path: path.join(SHOTS, 'etapa1.png') });
-    if (flag('--blast') || flag('--vanish') || flag('--mask')) {
+    if (flag('--blast') || flag('--vanish') || flag('--mask') || flag('--train')) {
       const mod = await import(`./scenarios.mjs`);
       if (flag('--blast')) await mod.blast(page, waitFor, check, SHOTS);
       if (flag('--vanish')) await mod.vanish(page, waitFor, check, SHOTS);
+      if (flag('--train')) await mod.train(page, waitFor, check, SHOTS);
       if (flag('--mask')) await mod.maskRed(page, waitFor, check, SHOTS);
     }
   }

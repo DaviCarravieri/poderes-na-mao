@@ -12,15 +12,18 @@ import { palmCenter } from './gestures/geometry.js';
 import { createSegmenter } from './vision/segmenter.js';
 import { createSmoke } from './render/smoke.js';
 import * as THREE from 'three';
+import { predict, SEAL } from './gestures/seal.js';
+import { loadModel, createTrainer } from './ui/train.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const QUALITIES = ['alta', 'media', 'leve'];
 const $ = id => document.getElementById(id);
 const video = $('vid'), canvas = $('cv');
 
-const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: null, blast: 'idle', charge: 0, hasBg: false, vanish: 0, vanishing: false };
+const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: null, blast: 'idle', charge: 0, hasBg: false, vanish: 0, vanishing: false, gesture: null, sealConf: 0 };
 if (DEBUG) window.__app = { state, THREE: null };
 
+let sealModel = null, trainer = null, sealSince = -1;
 let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
 
 async function start() {
@@ -38,6 +41,8 @@ async function start() {
     smoke = createSmoke(stage);
     if (DEBUG) Object.assign(window.__app, { stage, THREE });
     $('bar').hidden = false;
+    sealModel = await loadModel();
+    trainer = createTrainer($('trainer'), () => sealModel, m => { sealModel = m; });
     panel = createPanel($('panel')); panel.setVisible(true);
     $('start').remove();
     state.started = true;
@@ -78,6 +83,16 @@ function loop(now) {
   state.vanishing = vanishT >= 0;
   stage.setVanish(state.vanish);
 
+  // selo: classificador k-NN
+  trainer.update(view, aspect, now);
+  const seal = predict(sealModel, view, aspect);
+  state.gesture = seal.confidence > 0 ? (seal.label === 'seal' ? 'selo' : 'outro') : null;
+  state.sealConf = seal.label === 'seal' ? seal.confidence : 0;
+  if (seal.label === 'seal' && seal.confidence >= SEAL.fireConfidence && !trainer.recording && vanishT < 0) {
+    if (sealSince < 0) sealSince = now;
+    if (now - sealSince >= SEAL.holdMs) { sealSince = -1; triggerVanish(); }
+  } else sealSince = -1;
+
   blast = state.vanish > 0 ? createBlast() : stepBlast(blast, view, dt, now, aspect);
   state.blast = blast.phase; state.charge = blast.charge;
 
@@ -88,7 +103,7 @@ function loop(now) {
   smoke.update(dt);
   sfx.update(blast);
   stage.setDim(.85 - .3 * (blast.phase === 'firing' ? 1 : blast.charge));
-  panel.update({ fps: state.fps, hands: state.hands, confidence: state.confidence, quality: state.quality, blast: blast.phase, charge: blast.charge });
+  panel.update({ fps: state.fps, hands: state.hands, confidence: state.confidence, gesture: state.gesture && (state.gesture + (state.sealConf ? ' ' + Math.round(state.sealConf * 100) + '%' : '')), quality: state.quality, blast: blast.phase, charge: blast.charge });
   stage.render();
   requestAnimationFrame(loop);
 }
@@ -123,11 +138,13 @@ async function captureBackground() {
 
 $('go').addEventListener('click', start);
 $('bg').addEventListener('click', captureBackground);
+$('train').addEventListener('click', () => trainer?.toggle());
 addEventListener('keydown', e => {
   if (!state.started || e.repeat) return;
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); blast = forceFire(blast); }
   else if (k === 'v') triggerVanish();
+  else if (k === 't') trainer.toggle();
   else if (k === 'h') skeleton.setVisible(!skeleton.visible);
   else if (k === 'p') panel.setVisible(!panel.visible);
   else if (k === 'q') { state.quality = QUALITIES[(QUALITIES.indexOf(state.quality) + 1) % 3]; stage.setQuality(state.quality); }
