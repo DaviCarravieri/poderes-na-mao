@@ -14,16 +14,17 @@ import { createSmoke } from './render/smoke.js';
 import * as THREE from 'three';
 import { predict, SEAL } from './gestures/seal.js';
 import { loadModel, createTrainer } from './ui/train.js';
+import { createAutoQuality, LEVELS } from './ui/quality.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
-const QUALITIES = ['alta', 'media', 'leve'];
 const $ = id => document.getElementById(id);
 const video = $('vid'), canvas = $('cv');
 
 const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: null, blast: 'idle', charge: 0, hasBg: false, vanish: 0, vanishing: false, gesture: null, sealConf: 0 };
 if (DEBUG) window.__app = { state, THREE: null };
 
-let sealModel = null, trainer = null, sealSince = -1;
+const autoQ = createAutoQuality('alta');
+let startedAt = 0, sealModel = null, trainer = null, sealSince = -1;
 let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
 
 async function start() {
@@ -45,7 +46,7 @@ async function start() {
     trainer = createTrainer($('trainer'), () => sealModel, m => { sealModel = m; });
     panel = createPanel($('panel')); panel.setVisible(true);
     $('start').remove();
-    state.started = true;
+    state.started = true; startedAt = performance.now();
     requestAnimationFrame(loop);
   } catch (e) {
     console.warn(e);
@@ -65,6 +66,10 @@ function loop(now) {
     try { hands = tracker.detect(video, now); } catch (e) { console.warn(e); }
   }
   let view = DEBUG && window.__fakeHands ? window.__fakeHands(now) : hands;
+  if (now - startedAt > 3000) { // espera o modelo aquecer antes de julgar o FPS
+    const q = autoQ.step(DEBUG && window.__app.forceFps || state.fps, dt);
+    if (q) { state.quality = q; stage.setQuality(q); toast(`FPS baixo: qualidade ${q} (tecla Q muda)`); }
+  }
   const aspect = (video.videoWidth || 16) / (video.videoHeight || 9);
   view = dedupe(view, aspect);
   frameNo++;
@@ -140,12 +145,12 @@ $('go').addEventListener('click', start);
 $('bg').addEventListener('click', captureBackground);
 $('train').addEventListener('click', () => trainer?.toggle());
 addEventListener('keydown', e => {
-  if (!state.started || e.repeat) return;
+  if (!state.started || e.repeat || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); blast = forceFire(blast); }
   else if (k === 'v') triggerVanish();
   else if (k === 't') trainer.toggle();
   else if (k === 'h') skeleton.setVisible(!skeleton.visible);
   else if (k === 'p') panel.setVisible(!panel.visible);
-  else if (k === 'q') { state.quality = QUALITIES[(QUALITIES.indexOf(state.quality) + 1) % 3]; stage.setQuality(state.quality); }
+  else if (k === 'q') { state.quality = LEVELS[(LEVELS.indexOf(state.quality) + 1) % 3]; autoQ.set(state.quality); stage.setQuality(state.quality); }
 });

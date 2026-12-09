@@ -71,7 +71,30 @@
       <small>O vídeo não sai do seu computador: tudo roda aqui, no seu navegador.</small>
     </div>
   </section>
+  <a class="more" href="#como-funciona">Como funciona ↓</a>
 </main>
+
+<section id="como-funciona" class="how">
+  <h2>Como funciona</h2>
+  <p class="lead">Tudo roda no seu navegador, quadro a quadro, cerca de 30 vezes por segundo. Nenhuma imagem vai para servidor.</p>
+  <ol class="flow">
+    <li><b>Câmera</b><span>O navegador entrega cada quadro da webcam em 1280×720.</span></li>
+    <li><b>Visão computacional</b><span>O MediaPipe acha até 2 mãos e devolve 21 pontos 3D de cada uma. Um segundo modelo recorta a pessoa do fundo.</span></li>
+    <li><b>Gestos</b><span>Regras de geometria e um classificador treinado por você transformam os pontos em gestos.</span></li>
+    <li><b>Efeitos</b><span>Three.js desenha tudo na GPU com shaders e brilho (bloom).</span></li>
+  </ol>
+  <div class="powers">
+    <article>
+      <h3>Energy Blast</h3>
+      <p>Uma máquina de estados olha as duas mãos. Abertas e com as palmas perto uma da outra, a energia carrega. Quando as mãos ficam 22% maiores na imagem em menos de 0,65 s, quer dizer que você empurrou para a frente, e o raio dispara. A direção do raio é a normal das palmas, calculada pelo produto vetorial entre os pontos da base dos dedos. Por isso o raio segue para onde as mãos apontam. Ele para quando as palmas descem para a parte de baixo da tela.</p>
+    </article>
+    <article>
+      <h3>Selo da fumaça</h3>
+      <p>Com as mãos encaixadas, uma tapa a outra, e regra fixa não funciona. Então o selo é aprendido: você grava exemplos, cada quadro vira um vetor de 85 números (pontos relativos ao pulso, divididos pelo tamanho da mão) e um k-vizinhos mais próximos (k = 5) decide se é o selo. Com 80% de confiança por 0,4 s, sobe a fumaça e o shader troca os pixels da pessoa pela foto do fundo, usando a máscara do segmentador.</p>
+    </article>
+  </div>
+  <p class="foot">Feito por Davi Carravieri · <a href="https://github.com/DaviCarravieri/poderes-na-mao">código no GitHub</a></p>
+</section>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

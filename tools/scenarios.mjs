@@ -81,3 +81,10 @@ export async function train(page, waitFor, check, shots) {
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('seal-model') || '{"samples":[]}').samples.length);
   check(saved === n, 'modelo salvo no navegador (' + saved + ')');
 }
+
+export async function quality(page, waitFor, check) {
+  await page.evaluate(() => { window.__app.forceFps = 15; });
+  const s = await waitFor(s => s.quality !== 'alta', 8000);
+  check(s.quality !== 'alta', 'FPS baixo derruba a qualidade (' + s.quality + ')');
+  check(/qualidade/i.test(await page.textContent('#toast') || ''), 'aviso de qualidade aparece');
+}
