@@ -43,3 +43,10 @@ test('palmNormal de palma virada para a direita da tela tem x positivo', () => {
   assert.ok(palmNormal(openHand({ rotY: -1.2 }), ASPECT).x > .5);
   assert.ok(palmNormal(openHand({ side: 'Left', rotY: -1.2 }), ASPECT).x > .5);
 });
+
+import fs from 'node:fs';
+test('isOpen considera a proporção da tela (mão real em concha, de lado)', () => {
+  const r = JSON.parse(fs.readFileSync(new URL('./real-hand-concha.json', import.meta.url)));
+  const hand = { handedness: r.side, score: 1, points: r.pts.map(([x, y, z]) => ({ x, y, z })) };
+  assert.equal(isOpen(hand, ASPECT), true);
+});

@@ -109,7 +109,7 @@ function loop(now) {
   } else sealSince = -1;
 
   blast = state.vanish > 0 ? createBlast() : stepBlast(blast, view, dt, now, aspect);
-  state.blast = blast.phase; state.charge = blast.charge;
+  state.blast = blast.phase; state.charge = blast.charge; state.aim = blast.aim;
 
   state.hands = view.length;
   state.confidence = view.length ? view.reduce((s, h) => s + h.score, 0) / view.length : null;

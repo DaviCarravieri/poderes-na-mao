@@ -59,11 +59,32 @@ test('abaixar_para', () => {
   assert.equal(run(stepBlast, f.state, () => pair({ cy: 1.05 }), .2, f.t).state.phase, 'idle');
 });
 
-test('mira_segue_maos', () => {
+test('mira_segue_o_deslocamento_das_maos', () => {
+  // carregou no meio, levou as mãos para a direita da tela: o raio vai para a direita
   const f = firing();
-  const { state } = run(stepBlast, f.state, () => pair({ rotY: -1.2 }), 20 / 30, f.t);
+  const { state } = run(stepBlast, f.state, () => pair({ cx: .75 }), 20 / 30, f.t);
   assert.equal(state.phase, 'firing');
-  assert.ok(state.aim.x > .5, 'aim.x=' + state.aim.x);
+  assert.ok(state.aim.x > .8 && Math.abs(state.aim.y) < .2, JSON.stringify(state.aim));
+});
+
+test('empurrar_no_lugar_e_frontal', () => {
+  const f = firing();
+  assert.ok(Math.abs(f.state.aim.z) > .9, JSON.stringify(f.state.aim));
+});
+
+test('abrir_a_concha_dispara', () => {
+  // carregado, as palmas se afastam (abrir as mãos): dispara em vez de descarregar
+  const c = charged();
+  const { state } = run(stepBlast, c.state, t => {
+    const k = .1, gap = .6 + Math.min(2, (t - c.t) / .25 * 2); // abre em 0,25 s
+    return [openHand({ cx: .5 - gap * k / (16 / 9), side: 'Left', k }), openHand({ cx: .5 + gap * k / (16 / 9), side: 'Right', k })];
+  }, .4, c.t);
+  assert.equal(state.phase, 'firing');
+});
+
+test('separar_devagar_sem_carga_nao_dispara', () => {
+  const { state } = run(stepBlast, createBlast(), () => [openHand({ cx: .3, side: 'Left' }), openHand({ cx: .7 })], 1);
+  assert.equal(state.phase, 'idle');
 });
 
 test('origem_entre_as_palmas', () => {

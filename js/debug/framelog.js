@@ -9,7 +9,7 @@ export function createFrameLog(meta = {}) {
     get length() { return frames.length; },
     add({ t, fps, quality, hands, aspect, blast, vanish, gesture, sealConf }) {
       const hs = hands.map(h => ({
-        side: h.handedness, score: r3(h.score), scale: r3(handScale(h, aspect)), open: isOpen(h),
+        side: h.handedness, score: r3(h.score), scale: r3(handScale(h, aspect)), open: isOpen(h, aspect),
         pts: h.points.map(p => [r3(p.x), r3(p.y), r3(p.z)]),
       }));
       let palmDist = null;

@@ -19,10 +19,11 @@ export function handScale(hand, aspect) {
   return dist(hand.points[0], hand.points[9], aspect);
 }
 
-export function isOpen(hand) {
+export function isOpen(hand, aspect = 1) {
   const p = hand.points, w = p[0];
-  // proporção não importa aqui: compara distâncias do mesmo ponto
-  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  // x e z do MediaPipe estão em unidades de largura: corrige pela proporção da tela,
+  // senão uma mão de lado (dedos na horizontal) parece fechada
+  const d = (a, b) => Math.hypot((a.x - b.x) * aspect, a.y - b.y, (a.z - b.z) * aspect);
   let n = 0;
   for (const [tip, pip] of FINGERS) if (d(p[tip], w) > d(p[pip], w)) n++;
   return n >= 3;

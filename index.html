@@ -72,7 +72,7 @@
         <h1>Poderes na mão</h1>
         <p>A webcam rastreia suas mãos com IA, direto no navegador, e os gestos viram poderes na tela.</p>
         <ul class="tips">
-          <li><b>Energy Blast:</b> junte as mãos abertas para carregar e empurre para a frente.</li>
+          <li><b>Energy Blast:</b> junte as mãos abertas para carregar, depois abra ou empurre.</li>
           <li><b>Selo da fumaça:</b> grave o fundo, treine o selo e faça o gesto para sumir.</li>
         </ul>
         <p class="actions"><button id="go" type="button">Ligar a câmera</button></p>
@@ -96,7 +96,7 @@
   <div class="powers">
     <article>
       <h3>Energy Blast</h3>
-      <p>Uma máquina de estados olha as duas mãos. Abertas e com as palmas perto uma da outra, a energia carrega. Quando as mãos ficam 22% maiores na imagem em menos de 0,65 s, quer dizer que você empurrou para a frente, e o raio dispara. A direção do raio é a normal das palmas, calculada pelo produto vetorial entre os pontos da base dos dedos. Por isso o raio segue para onde as mãos apontam. Ele para quando as palmas descem para a parte de baixo da tela.</p>
+      <p>Uma máquina de estados olha as duas mãos. Abertas e com as palmas perto uma da outra, a energia carrega. O raio dispara quando você abre a concha (as mãos se afastam com a carga cheia) ou quando as mãos ficam 22% maiores na imagem em menos de 0,65 s, que é o empurrão para a frente. A direção vem do deslocamento das mãos desde o ponto onde a energia carregou, medido em tamanhos de mão: parado, o raio sai de frente; levando as mãos para o lado, ele vira junto. Tentei usar a normal das palmas, mas a profundidade (z) do MediaPipe é ruidosa demais e o raio subia na diagonal. Ele para quando as palmas descem para a parte de baixo da tela.</p>
     </article>
     <article>
       <h3>Selo da fumaça</h3>
