@@ -1,69 +1,89 @@
 /*
-VOICE: brinquedo de efeito especial, escuro e luminoso; a câmera é o palco.
-IDEA: visor de laboratório sobre a cena: o vídeo é a obra, os dados ficam num vidro escuro no canto.
-PICTURE: o próprio vídeo espelhado com o raio-x e os poderes por cima.
-COLOUR and TYPE: preto-azulado, energia ciano #38c8ff; Rajdhani 700 nos títulos, Inter no texto.
-LAYOUT: palco 16:9 em tela cheia, painel no canto superior direito, tela de início centralizada.
+VOICE: projeto de estudante de programação: honesto, funcional, sem enfeite.
+IDEA: janelas do Windows 7 por cima do vídeo, como uma ferramenta de depuração.
+PICTURE: o vídeo da webcam com o raio-x e os poderes; a interface é a "janela" em volta.
+COLOUR and TYPE: cinza #f0f0f0, barra de título azul-clara, texto preto; Segoe UI/Tahoma, números em Consolas.
+LAYOUT: palco em tela cheia, painel e treino como janelas, barra de botões embaixo, documentação abaixo.
 */
-:root{--bg:#04060c;--ink:#eaf2ff;--muted:#93a6c6;--glass:rgba(6,10,20,.72);--line:rgba(150,200,255,.2);--en:#38c8ff;color-scheme:dark}
+:root{--face:#f0f0f0;--ink:#000;--muted:#444;--border:#707070;--frame:#8aa6c9;--title1:#dbe8f6;--title2:#bed3ec;--en:#38c8ff;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+html,body{margin:0;background:#1d2733;color:var(--ink);font:15px/1.45 "Segoe UI",Tahoma,Arial,sans-serif;overflow-x:clip}
 html{scroll-behavior:smooth}
-#stage{position:relative;height:100vh;height:100svh;overflow:hidden}
+code,kbd,dd,textarea,.mono{font-family:Consolas,"Lucida Console",ui-monospace,monospace}
+#stage{position:relative;height:100vh;height:100svh;overflow:hidden;background:#000}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.brand{position:absolute;top:16px;left:20px;font:700 22px/1 Rajdhani,Inter,sans-serif;letter-spacing:.04em;text-shadow:0 0 16px var(--en);pointer-events:none}
-.panel{position:absolute;top:14px;right:14px;width:230px;padding:12px 14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);font-size:13px}
-.panel h2{margin:0 0 8px;font:700 15px/1 Rajdhani,Inter,sans-serif;letter-spacing:.06em;color:var(--en)}
-.panel dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
+
+/* botões estilo Windows 7 */
+button{font:13px/1 "Segoe UI",Tahoma,sans-serif;color:#000;min-height:30px;padding:0 14px;border:1px solid var(--border);border-radius:3px;cursor:pointer;
+  background:linear-gradient(#f2f2f2 0%,#ebebeb 49%,#dddddd 50%,#cfcfcf 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+button:hover{border-color:#3c7fb1;background:linear-gradient(#eaf6fd 0%,#d9f0fc 49%,#bee6fd 50%,#a7d9f5 100%)}
+button:active{border-color:#2c628b;background:linear-gradient(#e5f4fc 0%,#c4e5f6 50%,#98d1ef 51%,#68b3db 100%);box-shadow:inset 1px 1px 2px rgba(0,0,0,.25)}
+button:focus-visible{outline:1px dotted #000;outline-offset:-4px}
+button:disabled{color:#838383;border-color:#adb2b5;background:#f4f4f4;cursor:default;box-shadow:none}
+
+/* janelas */
+.win{background:var(--face);border:1px solid #555;border-radius:6px;box-shadow:0 0 0 1px rgba(255,255,255,.5) inset,0 4px 14px rgba(0,0,0,.45);overflow:hidden}
+.tb{padding:5px 9px;font-size:13px;color:#000;background:linear-gradient(var(--title1),var(--title2));border-bottom:1px solid var(--frame);text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.wb{padding:10px 12px}
+
+.brand{position:absolute;top:10px;left:12px;padding:3px 8px;font:13px Consolas,monospace;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);pointer-events:none}
+.brand span{color:#9bb3cc}
+
+.panel{position:absolute;top:10px;right:10px;width:240px;font-size:13px}
+.panel dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
 .panel dt{color:var(--muted)}
-.panel dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.meter{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin:10px 0 8px;overflow:hidden}
-.meter b{display:block;height:100%;width:0;background:var(--en);box-shadow:0 0 10px var(--en)}
-.keys{margin:0;color:var(--muted);font-size:13px}
-kbd{font:600 12px/1 Inter,sans-serif;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink)}
-.start{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(56,200,255,.2),transparent 55%),var(--bg);z-index:5}
-.card{max-width:520px;text-align:center}
-.card h1{font:700 clamp(40px,8vw,60px)/1.05 Rajdhani,Inter,sans-serif;margin:0 0 12px;text-shadow:0 0 28px var(--en)}
-.card p{color:var(--muted);margin:0 0 18px}
-#go{font:600 18px/1 Inter,sans-serif;min-height:54px;padding:0 28px;border:0;border-radius:12px;background:var(--en);color:#02111c;cursor:pointer;box-shadow:0 0 30px rgba(56,200,255,.6)}
-#go:focus-visible{outline:2px solid #fff;outline-offset:3px}
-#go:disabled{opacity:.7;cursor:progress}
-.err{color:#ff8a95;min-height:1.5em;margin:14px 0 6px}
-small{color:var(--muted)}
-.bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px)}
-.bar button{font:600 15px/1 Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
-.bar button:hover{background:rgba(255,255,255,.12)}
-.bar button:focus-visible{outline:2px solid var(--en);outline-offset:2px}
-.bar button.done{border-color:var(--en);color:var(--en)}
-.count{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 clamp(28px,6vw,64px)/1.1 Rajdhani,Inter,sans-serif;text-shadow:0 0 24px #000,0 0 40px var(--en);pointer-events:none}
-.count:empty{display:none}
-.toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
-.toast.on{opacity:1}
-.trainer{position:absolute;left:14px;top:56px;width:300px;padding:14px;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);font-size:14px}
-.trainer h2{margin:0 0 6px;font:700 17px/1 Rajdhani,Inter,sans-serif;letter-spacing:.04em;color:var(--en)}
-.trainer p{margin:0 0 10px;color:var(--muted)}
-.trainer dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 10px}
-.trainer dd{margin:0;font-variant-numeric:tabular-nums}
+.panel dd{margin:0;text-align:right;white-space:nowrap}
+.meter{height:14px;margin:8px 0;border:1px solid #bcbcbc;border-radius:2px;background:#e6e6e6;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:linear-gradient(#37d24b,#06b025 50%,#2bbd3e)}
+.keys{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+kbd{font-size:11px;border:1px solid #9a9a9a;border-radius:2px;padding:0 4px;background:#fff;color:#000}
+
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;
+  background:linear-gradient(rgba(220,232,246,.92),rgba(190,211,236,.92));border-top:1px solid var(--frame)}
+.bar button.done{font-weight:600}
+#rec.on{color:#c00;font-weight:600;border-color:#c00}
+
+.trainer{position:absolute;left:10px;top:44px;width:310px;font-size:13px}
+.trainer p{margin:0 0 8px;color:var(--muted)}
+.trainer dl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:0 0 8px}
+.trainer dd{margin:0}
 .trainer .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.trainer button{font:600 13px/1 Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:0 10px;cursor:pointer}
-.trainer button:disabled{opacity:.5;cursor:default}
-.trainer .status{color:var(--ink);min-height:1.5em}
-.trainer textarea{width:100%;font:12px/1.4 ui-monospace,monospace;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:8px}
-.more{position:absolute;right:18px;bottom:22px;color:var(--muted);text-decoration:none;font-size:14px;padding:10px 4px}
-.more:hover{color:var(--ink)}
-.how{max-width:1100px;margin:0 auto;padding:clamp(32px,5vw,72px) max(5vw,16px)}
-.how h2{font:700 clamp(32px,5vw,48px)/1.05 Rajdhani,Inter,sans-serif;margin:0 0 10px}
-.how .lead{color:var(--muted);max-width:62ch;margin:0 0 28px}
-.flow{list-style:none;padding:0;margin:0 0 32px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:s}
-.flow li{position:relative;padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(56,200,255,.08),transparent)}
-.flow li b{display:block;font:700 19px/1.1 Rajdhani,Inter,sans-serif;color:var(--en);margin-bottom:6px}
-.flow li span{color:var(--ink);font-size:15px}
-.flow li:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:var(--en);font-weight:700}
-.powers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.powers h3{font:700 24px/1.1 Rajdhani,Inter,sans-serif;margin:0 0 8px}
-.powers p{margin:0;color:var(--ink);max-width:62ch}
-.foot{margin:40px 0 0;color:var(--muted);font-size:14px}
-.foot a{color:var(--en)}
-@media(max-width:800px){.flow,.powers{grid-template-columns:minmax(0,1fr)}.flow li:not(:last-child)::after{content:'↓';right:50%;top:auto;bottom:-16px;transform:none}}
-@media(max-width:600px){.panel{width:auto;left:14px;top:auto;bottom:14px}}
+.trainer .status{color:#000;min-height:1.4em}
+.trainer textarea{width:100%;font-size:12px;border:1px solid #abadb3;background:#fff}
+
+.count{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:600 clamp(22px,4vw,40px)/1.2 "Segoe UI",Tahoma,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 12px #000;pointer-events:none}
+.count:empty{display:none}
+.toast{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:7px 12px;font-size:13px;color:#000;background:#ffffe1;border:1px solid #767676;box-shadow:2px 2px 4px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+.start{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#1d2733;z-index:5}
+.card{width:min(460px,100%)}
+.card h1{margin:0 0 6px;font:600 24px/1.2 "Segoe UI",Tahoma,sans-serif;color:#1e395b}
+.card p{margin:0 0 10px}
+.tips{margin:0 0 12px;padding-left:20px}
+.tips li{margin:3px 0}
+.actions{text-align:right}
+#go{min-height:30px;padding:0 22px;font-weight:600}
+.err{color:#c00;min-height:1.4em;margin:6px 0}
+small{color:var(--muted);font-size:12px}
+.more{position:absolute;right:12px;bottom:50px;padding:3px 8px;font-size:13px;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);text-decoration:none}
+.more:hover{text-decoration:underline}
+
+/* documentação */
+.how{background:#fff;color:#000}
+.how>*{max-width:900px;margin-left:auto;margin-right:auto}
+.how{padding:32px max(5vw,16px) 40px}
+.how h2{font:600 26px/1.2 "Segoe UI",Tahoma,sans-serif;color:#1e395b;margin:0 auto 6px;padding-bottom:6px;border-bottom:1px solid #ccc}
+.how .lead{color:var(--muted);margin:10px auto 18px}
+.flow{counter-reset:s;list-style:none;padding:0;margin-top:0;margin-bottom:22px;border:1px solid #ccc}
+.flow li{counter-increment:s;display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;padding:8px 12px;border-top:1px solid #e3e3e3}
+.flow li:first-child{border-top:0}
+.flow li:nth-child(odd){background:#f7f7f7}
+.flow li b::before{content:counter(s) ". ";color:#777;font-weight:400}
+.powers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.powers h3{font:600 18px/1.2 "Segoe UI",Tahoma,sans-serif;color:#1e395b;margin:0 0 6px}
+.powers p{margin:0}
+.foot{margin-top:28px;margin-bottom:0;color:var(--muted);font-size:13px}
+.foot a{color:#0066cc}
+@media(max-width:700px){.powers{grid-template-columns:minmax(0,1fr)}.flow li{grid-template-columns:minmax(0,1fr);gap:2px}.panel{width:200px}.trainer{width:auto;right:10px}}

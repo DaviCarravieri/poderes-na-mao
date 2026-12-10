@@ -6,8 +6,6 @@
 <title>Poderes na mão</title>
 <meta name="description" content="Visão computacional no navegador: a webcam rastreia suas mãos e os gestos soltam poderes na tela. MediaPipe + Three.js.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%2338c8ff%22/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Rajdhani:wght@600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 {
@@ -24,10 +22,11 @@
   <canvas id="cv"></canvas>
   <video id="vid" playsinline muted></video>
 
-  <header class="brand">PODERES NA MÃO</header>
+  <header class="brand">poderes-na-mao <span>v0.6 · MediaPipe + Three.js</span></header>
 
-  <aside id="panel" class="panel" hidden>
-    <h2>Por dentro</h2>
+  <aside id="panel" class="panel win" hidden>
+    <div class="tb">Por dentro</div>
+    <div class="wb">
     <dl>
       <dt>FPS</dt><dd id="p-fps">0</dd>
       <dt>Mãos</dt><dd id="p-hands">0</dd>
@@ -37,6 +36,7 @@
     </dl>
     <div class="meter" aria-label="Carga"><b id="p-charge"></b></div>
     <p class="keys"><kbd>H</kbd> raio-x · <kbd>P</kbd> painel · <kbd>Q</kbd> qualidade: <span id="p-quality">alta</span> · <kbd>V</kbd> sumir · <kbd>T</kbd> treinar · <kbd>R</kbd> gravar</p>
+    </div>
   </aside>
 
   <nav id="bar" class="bar" hidden>
@@ -44,8 +44,9 @@
     <button id="train" type="button">Treinar selo</button>
     <button id="rec" type="button">● Gravar</button>
   </nav>
-  <aside id="trainer" class="trainer" hidden>
-    <h2>Treinar o selo</h2>
+  <aside id="trainer" class="trainer win" hidden>
+    <div class="tb">Treinar o selo</div>
+    <div class="wb">
     <p>Grave uns segundos fazendo o selo e uns segundos fazendo outros gestos (acenar, mãos abertas, mãos paradas). O classificador aprende com os seus exemplos, aqui no navegador.</p>
     <dl><dt>Amostras do selo</dt><dd id="t-seal">0</dd><dt>Outros gestos</dt><dd id="t-other">0</dd></dl>
     <div class="row">
@@ -59,17 +60,25 @@
       <button type="button" id="t-close">Fechar</button>
     </div>
     <textarea id="t-json" rows="3" readonly hidden aria-label="Modelo em JSON"></textarea>
+    </div>
   </aside>
   <div id="count" class="count" aria-live="assertive"></div>
   <div id="toast" class="toast" role="status"></div>
 
   <section id="start" class="start">
-    <div class="card">
-      <h1>Poderes na mão</h1>
-      <p>A webcam rastreia suas mãos com IA, direto no navegador, e os gestos viram poderes na tela.</p>
-      <button id="go" type="button">Ligar a câmera</button>
-      <p id="err" class="err" role="alert"></p>
-      <small>O vídeo não sai do seu computador: tudo roda aqui, no seu navegador.</small>
+    <div class="card win">
+      <div class="tb">Poderes na mão</div>
+      <div class="wb">
+        <h1>Poderes na mão</h1>
+        <p>A webcam rastreia suas mãos com IA, direto no navegador, e os gestos viram poderes na tela.</p>
+        <ul class="tips">
+          <li><b>Energy Blast:</b> junte as mãos abertas para carregar e empurre para a frente.</li>
+          <li><b>Selo da fumaça:</b> grave o fundo, treine o selo e faça o gesto para sumir.</li>
+        </ul>
+        <p class="actions"><button id="go" type="button">Ligar a câmera</button></p>
+        <p id="err" class="err" role="alert"></p>
+        <small>O vídeo não sai do seu computador: tudo roda aqui, no seu navegador.</small>
+      </div>
     </div>
   </section>
   <a class="more" href="#como-funciona">Como funciona ↓</a>

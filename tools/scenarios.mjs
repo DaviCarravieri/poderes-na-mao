@@ -85,6 +85,8 @@ export async function train(page, waitFor, check, shots) {
 }
 
 export async function quality(page, waitFor, check) {
+  // volta para "alta" (outros cenários podem já ter derrubado a qualidade) e força FPS baixo
+  for (let i = 0; i < 3 && (await page.evaluate(() => window.__app.state.quality)) !== 'alta'; i++) await page.keyboard.press('q');
   await page.evaluate(() => { window.__app.forceFps = 15; });
   const s = await waitFor(s => s.quality !== 'alta', 8000);
   check(s.quality !== 'alta', 'FPS baixo derruba a qualidade (' + s.quality + ')');
