@@ -6,7 +6,7 @@ Visão computacional no navegador: a webcam rastreia suas mãos e os gestos solt
 
 ## Poderes
 
-- **Energy Blast**: junte as mãos abertas (a concha) para carregar; abra as mãos ou empurre para a frente para disparar. O raio segue o movimento das mãos e para quando você abaixa as mãos.
+- **Energy Blast**: junte as mãos abertas (a concha) para carregar; abra as mãos ou empurre para a frente para disparar. O raio vai para onde seus braços apontam (ombros pelo PoseLandmarker) e para quando você abaixa as mãos.
 - **Selo da fumaça**: faça o selo (indicador e médio da mão direita para cima, seguros pela mão esquerda). Sobe uma fumaça e você some da imagem. Depois de 3 s, você volta.
 
 ## Como usar

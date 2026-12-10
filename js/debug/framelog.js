@@ -7,7 +7,7 @@ export function createFrameLog(meta = {}) {
   const frames = [];
   return {
     get length() { return frames.length; },
-    add({ t, fps, quality, hands, aspect, blast, vanish, gesture, sealConf }) {
+    add({ t, fps, quality, hands, aspect, blast, body = null, vanish, gesture, sealConf }) {
       const hs = hands.map(h => ({
         side: h.handedness, score: r3(h.score), scale: r3(handScale(h, aspect)), open: isOpen(h, aspect),
         pts: h.points.map(p => [r3(p.x), r3(p.y), r3(p.z)]),
@@ -21,6 +21,7 @@ export function createFrameLog(meta = {}) {
         t: r3(t), fps: r3(fps), q: quality, hands: hs, palmDist,
         blast: { phase: blast.phase, charge: r3(blast.charge), aim: { x: r3(blast.aim.x), y: r3(blast.aim.y), z: r3(blast.aim.z) } },
         vanish: r3(vanish), gesture, sealConf: r3(sealConf),
+        shoulders: body ? body.shoulders.map(p => [r3(p.x), r3(p.y)]) : null,
       });
     },
     toJSON() { return { meta, frames }; },

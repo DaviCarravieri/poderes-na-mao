@@ -1,5 +1,6 @@
 // Liga tudo: câmera → MediaPipe → gestos → Three.js.
 import { createHands } from './vision/hands.js';
+import { createPose } from './vision/pose.js';
 import { createStage } from './render/stage.js';
 import { createSkeleton } from './render/skeleton.js';
 import { createPanel } from './ui/panel.js';
@@ -30,7 +31,7 @@ if (DEBUG) window.__app = { state, THREE: null };
 
 const autoQ = createAutoQuality('alta');
 let recorder = null, frameLog = null, startedAt = 0, sealModel = null, trainer = null, sealSince = -1;
-let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
+let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], pose = null, body = null, bodyAt = -1, poseAt = -1, poseEvery = 100, last = performance.now();
 
 async function start() {
   const btn = $('go'), err = $('err');
@@ -41,6 +42,7 @@ async function start() {
     sfx = createSfx(); sfx.resume();
     btn.textContent = 'Carregando o modelo de mãos…';
     tracker = await createHands();
+    createPose().then(p => { pose = p; }, e => console.warn('sem rastreio de corpo: raio sai de frente', e));
     stage = createStage(canvas, video);
     skeleton = createSkeleton(stage);
     beam = createBeam(stage);
@@ -67,17 +69,29 @@ async function start() {
 }
 
 function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const rawDt = (now - last) / 1000, dt = Math.min(.1, rawDt); last = now;
   state.fps = state.fps ? state.fps * .9 + (1 / Math.max(dt, 1e-3)) * .1 : 1 / Math.max(dt, 1e-3);
 
   const newFrame = video.readyState >= 2 && video.currentTime !== lastVideoTime;
   if (newFrame) {
     lastVideoTime = video.currentTime;
     try { hands = tracker.detect(video, now); } catch (e) { console.warn(e); }
+    // ombros só durante o disparo: é o que diz para onde o braço aponta (fora dele não pesa nada)
+    // a cada ~100 ms basta (ombro mexe devagar). Se o PC for lento, espaça mais para não travar o FPS.
+    if (pose && blast.phase === 'firing' && now - poseAt >= poseEvery) {
+      poseAt = now;
+      try {
+        const b = pose.detect(video, now), cost = performance.now() - now;
+        poseEvery = Math.min(1500, Math.max(100, cost * 8));
+        if (b) { body = b; bodyAt = now; }
+      } catch (e) { console.warn(e); }
+    }
   }
+  if (now - bodyAt > Math.max(600, poseEvery * 2)) body = null;
+  if (DEBUG && window.__fakeBody !== undefined) body = window.__fakeBody;
   let view = DEBUG && window.__fakeHands ? window.__fakeHands(now) : hands;
   if (now - startedAt > 3000) { // espera o modelo aquecer antes de julgar o FPS
-    const q = autoQ.step(DEBUG && window.__app.forceFps || state.fps, dt);
+    const q = autoQ.step(DEBUG && window.__app.forceFps || state.fps, Math.min(1, rawDt)); // tempo real: PC lento não pode demorar mais para cair
     if (q) { state.quality = q; stage.setQuality(q); toast(`FPS baixo: qualidade ${q} (tecla Q muda)`); }
   }
   const aspect = (video.videoWidth || 16) / (video.videoHeight || 9);
@@ -108,7 +122,7 @@ function loop(now) {
     if (now - sealSince >= SEAL.holdMs) { sealSince = -1; triggerVanish(); }
   } else sealSince = -1;
 
-  blast = state.vanish > 0 ? createBlast() : stepBlast(blast, view, dt, now, aspect);
+  blast = state.vanish > 0 ? createBlast() : stepBlast(blast, view, dt, now, aspect, body);
   state.blast = blast.phase; state.charge = blast.charge; state.aim = blast.aim;
 
   state.hands = view.length;
@@ -118,7 +132,7 @@ function loop(now) {
   smoke.update(dt);
   sfx.update(blast);
   stage.setDim(.85 - .3 * (blast.phase === 'firing' ? 1 : blast.charge));
-  if (recorder?.recording) frameLog.add({ t: now, fps: state.fps, quality: state.quality, hands: view, aspect, blast, vanish: state.vanish, gesture: state.gesture, sealConf: state.sealConf });
+  if (recorder?.recording) frameLog.add({ t: now, fps: state.fps, quality: state.quality, hands: view, aspect, blast, body, vanish: state.vanish, gesture: state.gesture, sealConf: state.sealConf });
   panel.update({ fps: state.fps, hands: state.hands, confidence: state.confidence, gesture: state.gesture && (state.gesture + (state.sealConf ? ' ' + Math.round(state.sealConf * 100) + '%' : '')), quality: state.quality, blast: blast.phase, charge: blast.charge });
   stage.render();
   requestAnimationFrame(loop);

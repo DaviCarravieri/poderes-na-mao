@@ -32,15 +32,16 @@ export async function blast(page, waitFor, check, shots) {
   await page.screenshot({ path: path.join(shots, 'disparo.png') });
   const front = await waitFor(s => s.blast === 'firing', 100);
   check(front.aim && Math.abs(front.aim.z) > .9, 'empurrar no lugar dispara de frente (aim=' + JSON.stringify(front.aim) + ')');
-  await page.evaluate(() => { window.__sim.dx = .25; });
+  // corpo à esquerda da tela, braços esticados para a direita
+  await page.evaluate(() => { window.__fakeBody = { shoulders: [{ x: .2, y: .45 }, { x: .3, y: .45 }] }; window.__sim.dx = .25; });
   await page.waitForTimeout(1200);
   const side = await waitFor(s => s.blast === 'firing' && s.aim && s.aim.x > .6, 2000);
-  check(side.blast === 'firing' && side.aim.x > .6, 'levar as mãos para a direita vira o raio para a direita (aim=' + JSON.stringify(side.aim) + ')');
+  check(side.blast === 'firing' && side.aim.x > .6, 'braços esticados para a direita viram o raio para a direita (aim=' + JSON.stringify(side.aim) + ')');
   await page.screenshot({ path: path.join(shots, 'disparo-lado.png') });
   await page.evaluate(() => { window.__sim.mode = 'lower'; });
   s = await waitFor(s => s.blast === 'idle', 5000);
   check(s.blast === 'idle', 'abaixar as mãos para o raio (fase=' + s.blast + ')');
-  await page.evaluate(() => { window.__fakeHands = null; });
+  await page.evaluate(() => { window.__fakeHands = null; delete window.__fakeBody; });
 }
 
 export async function vanish(page, waitFor, check, shots) {
@@ -89,10 +90,12 @@ export async function train(page, waitFor, check, shots) {
 export async function quality(page, waitFor, check) {
   // volta para "alta" (outros cenários podem já ter derrubado a qualidade) e força FPS baixo
   for (let i = 0; i < 3 && (await page.evaluate(() => window.__app.state.quality)) !== 'alta'; i++) await page.keyboard.press('q');
-  await page.evaluate(() => { window.__app.forceFps = 15; });
+  // sem mãos: o vídeo de teste tem mãos reais que ligam o blast e o rastreio de corpo (lento no Chrome sem GPU)
+  await page.evaluate(() => { window.__fakeHands = () => []; window.__app.forceFps = 15; });
   const s = await waitFor(s => s.quality !== 'alta', 8000);
   check(s.quality !== 'alta', 'FPS baixo derruba a qualidade (' + s.quality + ')');
   check(/qualidade/i.test(await page.textContent('#toast') || ''), 'aviso de qualidade aparece');
+  await page.evaluate(() => { window.__fakeHands = null; window.__app.forceFps = 0; });
 }
 
 export async function rec(page, waitFor, check, shots) {

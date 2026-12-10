@@ -28,3 +28,11 @@ test('meta e contagem', () => {
   const j = log.toJSON();
   assert.equal(j.meta.quem, 'davi'); assert.equal(j.frames.length, 2); assert.equal(log.length, 2);
 });
+test('guarda os ombros quando o corpo aparece', () => {
+  const log = createFrameLog({});
+  log.add({ ...base, hands: [], body: { shoulders: [{ x: .41234, y: .5 }, { x: .3, y: .49 }] } });
+  log.add({ ...base, hands: [] });
+  const [a, b] = log.toJSON().frames;
+  assert.deepEqual(a.shoulders, [[.412, .5], [.3, .49]]);
+  assert.equal(b.shoulders, null);
+});

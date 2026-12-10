@@ -59,12 +59,43 @@ test('abaixar_para', () => {
   assert.equal(run(stepBlast, f.state, () => pair({ cy: 1.05 }), .2, f.t).state.phase, 'idle');
 });
 
-test('mira_segue_o_deslocamento_das_maos', () => {
-  // carregou no meio, levou as mãos para a direita da tela: o raio vai para a direita
+// corpo visto de frente: ombros em y=.45, largura .1 (≈ .18 com o aspecto)
+const corpo = (cx = .5) => ({ shoulders: [{ x: cx - .05, y: .45 }, { x: cx + .05, y: .45 }] });
+const comCorpo = body => (s, h, dt, t, a) => stepBlast(s, h, dt, t, a, body);
+
+test('bracos_para_a_direita_raio_para_a_direita', () => {
+  // corpo à esquerda, mãos esticadas para a direita na altura do peito
   const f = firing();
-  const { state } = run(stepBlast, f.state, () => pair({ cx: .75 }), 20 / 30, f.t);
+  const { state } = run(comCorpo(corpo(.3)), f.state, () => pair({ cx: .6, cy: .5 }), 20 / 30, f.t);
   assert.equal(state.phase, 'firing');
-  assert.ok(state.aim.x > .8 && Math.abs(state.aim.y) < .2, JSON.stringify(state.aim));
+  assert.ok(state.aim.x > .8 && Math.abs(state.aim.y) < .3, JSON.stringify(state.aim));
+});
+
+test('bracos_para_a_esquerda_raio_para_a_esquerda', () => {
+  const f = firing();
+  const { state } = run(comCorpo(corpo(.7)), f.state, () => pair({ cx: .4, cy: .5 }), 20 / 30, f.t);
+  assert.ok(state.aim.x < -.8 && Math.abs(state.aim.y) < .3, JSON.stringify(state.aim));
+});
+
+test('maos_na_frente_do_peito_raio_de_frente', () => {
+  const f = firing();
+  const { state } = run(comCorpo(corpo(.5)), f.state, () => pair({ cx: .5, cy: .5 }), 20 / 30, f.t);
+  assert.ok(Math.abs(state.aim.z) > .9, JSON.stringify(state.aim));
+});
+
+test('mexer_as_maos_sem_ver_o_corpo_nao_vira_o_raio', () => {
+  // o bug da 2ª gravação: subir as mãos ao disparar fazia o raio ir para cima na diagonal
+  const f = firing();
+  const { state } = run(stepBlast, f.state, () => pair({ cx: .6, cy: .45 }), 20 / 30, f.t);
+  assert.ok(Math.abs(state.aim.z) > .9, JSON.stringify(state.aim));
+});
+
+test('quadro_real_bracos_para_a_direita', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const real = JSON.parse(await readFile(new URL('./real-bracos-direita.json', import.meta.url)));
+  const f = firing();
+  const { state } = run(comCorpo(real.body), f.state, () => real.hands, 20 / 30, f.t);
+  assert.ok(state.aim.x > .8 && Math.abs(state.aim.y) < .35, JSON.stringify(state.aim));
 });
 
 test('empurrar_no_lugar_e_frontal', () => {
