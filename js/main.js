@@ -16,6 +16,8 @@ import { predict, SEAL } from './gestures/seal.js';
 import { loadModel, createTrainer } from './ui/train.js';
 import { createAutoQuality, LEVELS } from './ui/quality.js';
 import { cameraError } from './ui/errors.js';
+import { createFrameLog } from './debug/framelog.js';
+import { createRecorder } from './debug/recorder.js';
 
 window.__loaded = true;
 
@@ -27,7 +29,7 @@ const state = { started: false, hands: 0, fps: 0, quality: 'alta', confidence: n
 if (DEBUG) window.__app = { state, THREE: null };
 
 const autoQ = createAutoQuality('alta');
-let startedAt = 0, sealModel = null, trainer = null, sealSince = -1;
+let recorder = null, frameLog = null, startedAt = 0, sealModel = null, trainer = null, sealSince = -1;
 let stage, skeleton, panel, tracker, beam, sfx, smoke, segmenter = null, vanishT = -1, lastBurst = false, frameNo = 0, blast = createBlast(), lastVideoTime = -1, hands = [], last = performance.now();
 
 async function start() {
@@ -49,6 +51,12 @@ async function start() {
     trainer = createTrainer($('trainer'), () => sealModel, m => { sealModel = m; });
     panel = createPanel($('panel')); panel.setVisible(true);
     $('start').remove();
+    recorder = createRecorder(canvas, {
+      getLog: () => frameLog.toJSON(),
+      onStart: () => { $('rec').classList.add('on'); $('rec').textContent = '■ Parar (0 s)'; },
+      onTick: sec => { $('rec').textContent = `■ Parar (${Math.floor(sec)} s)`; },
+      onStop: () => { $('rec').classList.remove('on'); $('rec').textContent = '● Gravar'; toast('Baixou o vídeo e o .json: mande os dois para o Claude.'); },
+    });
     state.started = true; startedAt = performance.now();
     requestAnimationFrame(loop);
   } catch (e) {
@@ -110,6 +118,7 @@ function loop(now) {
   smoke.update(dt);
   sfx.update(blast);
   stage.setDim(.85 - .3 * (blast.phase === 'firing' ? 1 : blast.charge));
+  if (recorder?.recording) frameLog.add({ t: now, fps: state.fps, quality: state.quality, hands: view, aspect, blast, vanish: state.vanish, gesture: state.gesture, sealConf: state.sealConf });
   panel.update({ fps: state.fps, hands: state.hands, confidence: state.confidence, gesture: state.gesture && (state.gesture + (state.sealConf ? ' ' + Math.round(state.sealConf * 100) + '%' : '')), quality: state.quality, blast: blast.phase, charge: blast.charge });
   stage.render();
   requestAnimationFrame(loop);
@@ -146,12 +155,21 @@ async function captureBackground() {
 $('go').addEventListener('click', start);
 $('bg').addEventListener('click', captureBackground);
 $('train').addEventListener('click', () => trainer?.toggle());
+function toggleRec() {
+  if (!recorder) return;
+  if (recorder.recording) return recorder.stop();
+  if (!recorder.supported) return toast('Este navegador não grava vídeo. Use o Chrome ou o Edge.');
+  frameLog = createFrameLog({ ua: navigator.userAgent, w: video.videoWidth, h: video.videoHeight, quality: state.quality, hasBg: state.hasBg, sealSamples: sealModel?.samples.length || 0, inicio: new Date().toString() });
+  recorder.start();
+}
+$('rec').addEventListener('click', toggleRec);
 addEventListener('keydown', e => {
   if (!state.started || e.repeat || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   const k = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); blast = forceFire(blast); }
   else if (k === 'v') triggerVanish();
   else if (k === 't') trainer.toggle();
+  else if (k === 'r') toggleRec();
   else if (k === 'h') skeleton.setVisible(!skeleton.visible);
   else if (k === 'p') panel.setVisible(!panel.visible);
   else if (k === 'q') { state.quality = LEVELS[(LEVELS.indexOf(state.quality) + 1) % 3]; autoQ.set(state.quality); stage.setQuality(state.quality); }

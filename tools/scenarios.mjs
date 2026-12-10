@@ -90,3 +90,24 @@ export async function quality(page, waitFor, check) {
   check(s.quality !== 'alta', 'FPS baixo derruba a qualidade (' + s.quality + ')');
   check(/qualidade/i.test(await page.textContent('#toast') || ''), 'aviso de qualidade aparece');
 }
+
+export async function rec(page, waitFor, check, shots) {
+  const files = [];
+  page.on('download', d => files.push(d));
+  await page.click('#rec');
+  await page.waitForTimeout(2500);
+  check(/gravando|\d/i.test(await page.textContent('#rec')), 'botão mostra que está gravando');
+  await page.click('#rec');
+  const t = Date.now(); while (files.length < 2 && Date.now() - t < 10000) await page.waitForTimeout(200);
+  const names = files.map(f => f.suggestedFilename());
+  check(names.some(n => /^diagnostico-.*\.(webm|mp4)$/.test(n)), 'baixou o vídeo (' + names.join(', ') + ')');
+  const j = files.find(f => /\.json$/.test(f.suggestedFilename()));
+  check(!!j, 'baixou o JSON');
+  if (j) {
+    const p = path.join(shots, j.suggestedFilename()); await j.saveAs(p);
+    const data = JSON.parse((await import('node:fs')).readFileSync(p, 'utf8'));
+    check(data.frames.length > 5 && data.frames.some(f => f.hands.length), 'JSON tem quadros com mãos (' + data.frames.length + ')');
+  }
+  const v = files.find(f => /\.(webm|mp4)$/.test(f.suggestedFilename()));
+  if (v) await v.saveAs(path.join(shots, v.suggestedFilename()));
+}

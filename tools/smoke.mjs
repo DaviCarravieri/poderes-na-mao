@@ -28,7 +28,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const launchArgs = ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`, '--no-proxy-server', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 launchArgs.push(flag('--deny') ? '--deny-permission-prompts' : '--use-fake-ui-for-media-stream');
 const browser = await chromium.launch({ executablePath: CHROME, args: launchArgs });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/favicon|^INFO:/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -70,10 +70,11 @@ try {
     check(s && s.hands >= 1, 'rastreio encontrou mão (hands=' + (s && s.hands) + ')');
     check(s && s.fps > 0, 'painel mede FPS (' + (s && s.fps) + ')');
     await page.screenshot({ path: path.join(SHOTS, 'etapa1.png') });
-    if (flag('--blast') || flag('--vanish') || flag('--mask') || flag('--train') || flag('--quality')) {
+    if (flag('--blast') || flag('--vanish') || flag('--mask') || flag('--train') || flag('--quality') || flag('--rec')) {
       const mod = await import(`./scenarios.mjs`);
       if (flag('--blast')) await mod.blast(page, waitFor, check, SHOTS);
       if (flag('--vanish')) await mod.vanish(page, waitFor, check, SHOTS);
+      if (flag('--rec')) await mod.rec(page, waitFor, check, SHOTS);
       if (flag('--quality')) await mod.quality(page, waitFor, check, SHOTS);
       if (flag('--train')) await mod.train(page, waitFor, check, SHOTS);
       if (flag('--mask')) await mod.maskRed(page, waitFor, check, SHOTS);
