@@ -7,11 +7,12 @@ import { createInstruments, COLORS } from '../audio/instruments.js';
 import { createStringsView } from '../render/strings.js';
 import { fingersTogether, createWheel, stepWheel } from '../gestures/wheel.js';
 import { createWheelView } from '../render/wheel.js';
+import { createWipe } from '../ui/wipe.js';
 
 const COOLDOWN_MS = 150;
 
 export function createCordasMode({ state, $ }) {
-  let ctx, view, wheelView, wheel = createWheel(), inst, builder = createBuilder(), strings = [], nextId = 1, plucks = 0, timbre = 'piano';
+  let ctx, view, wheelView, wipe, wheel = createWheel(), inst, builder = createBuilder(), strings = [], nextId = 1, plucks = 0, timbre = 'piano';
   let prevTips = new Map();
   state.cordas = { strings: 0, plucks: 0, timbre };
 
@@ -29,16 +30,17 @@ export function createCordasMode({ state, $ }) {
       wheelView ??= createWheelView($('stage'), ctx.stage);
       inst ??= createInstruments(ctx.ac, ctx.out);
       view.setVisible(true);
-      $('clear').hidden = false;
-      $('clear').onclick = clear;
+      wipe ??= createWipe($('clear'), ctx.stage);
+      wipe.show(clear);
     },
     exit() {
       view?.setVisible(false);
-      $('clear').hidden = true;
+      wipe?.hide();
       builder = createBuilder(); prevTips = new Map(); wheel = createWheel(); wheelView?.hide();
     },
     onKey(k) { if (k === 'c') { clear(); return true; } return false; },
     update({ view: hands, now, aspect }) {
+      if (wheel.phase !== 'open') wipe.update(hands, now);
       // 0) roda de efeitos: juntar os 5 dedos e abrir
       const w = stepWheel(wheel, hands, aspect, now);
       wheel = w.state;

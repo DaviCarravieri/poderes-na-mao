@@ -108,6 +108,7 @@ export function createStage(canvas, video) {
       return { x: (((p.x - .5) * vw) / A + .5) * W, y: (.5 + (p.y - .5) * vh) * H };
     },
     // comprimento em alturas de vídeo → pixels CSS
+    canvasRect: () => canvas.getBoundingClientRect(),
     toScreenLen: l => l * vh * (canvas.clientHeight || innerHeight),
     get quality() { return quality; },
     setQuality(q) { quality = q; layout(); },

@@ -177,6 +177,26 @@ export async function cordas(page, waitFor, check, shots) {
   check(s.cordas && s.cordas.plucks >= 1, 'dedo cruzando a corda toca (' + JSON.stringify(s.cordas) + ')');
   check(s.cordas.strings === 1, 'tocar não cria corda nova (' + s.cordas.strings + ')');
   await page.screenshot({ path: path.join(shots, 'cordas.png') });
+  // Limpar tudo: ponta do indicador parada no botão por 1 s
+  const tip = await page.evaluate(() => {
+    const st = window.__app.stage, b = document.getElementById('clear').getBoundingClientRect(), c = st.canvasRect();
+    const mx = (b.left + b.right) / 2 - c.left, my = (b.top + b.bottom) / 2 - c.top;
+    let best = null, bd = 1e9; // acha o ponto do vídeo que cai no meio do botão
+    for (let x = 0; x <= 1; x += .002) { const d = Math.abs(st.toScreen({ x, y: .5 }).x - mx); if (d < bd) { bd = d; best = x; } }
+    let by = null; bd = 1e9;
+    for (let y = -.2; y <= 1; y += .002) { const d = Math.abs(st.toScreen({ x: .5, y }).y - my); if (d < bd) { bd = d; by = y; } }
+    return { x: best, y: by };
+  });
+  await page.evaluate(({ x, y }) => {
+    const A = 16 / 9, k = .1; // mão de dedo apontado: ponta do indicador (8) no botão, resto mais abaixo
+    window.__fakeHands = () => [{ handedness: 'Right', score: .97, points: Array.from({ length: 21 }, (_, i) => i === 8 ? { x, y, z: 0 } : { x: x + .01 * (i % 4) / A, y: y + .12 + .01 * i, z: 0 }) }];
+  }, tip);
+  await page.waitForTimeout(500);
+  const half = await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('clear')).getPropertyValue('--p')));
+  check(half > .2 && half < .9, 'dedo em cima do "Limpar tudo" enche a bolinha (' + half + ')');
+  await page.screenshot({ path: path.join(shots, 'limpar-carregando.png') });
+  s = await waitFor(s => s.cordas && s.cordas.strings === 0, 3000);
+  check(s.cordas.strings === 0, 'dedo parado 1 s no "Limpar tudo" apaga as cordas (' + s.cordas.strings + ')');
   await page.evaluate(() => { window.__fakeHands = null; });
 }
 

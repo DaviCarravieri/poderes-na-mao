@@ -1,12 +1,13 @@
 // Modelo "Quadrado": duas pinças (ou uma, arrastando) desenham um retângulo em negativo.
 // Quanto maior, mais o tom gira. Solto, ele fica na tela e pode ser empurrado com os dedos.
 import { createBuilder, stepBuilder } from '../gestures/pinch.js';
+import { createWipe } from '../ui/wipe.js';
 import { RECTS, hueFor, rectFrom, addRect, stepRects } from '../gestures/rects.js';
 
 const TIPS = [8, 12]; // pontas do indicador e do médio empurram
 
 export function createQuadradoMode({ state, $ }) {
-  let ctx, builder = createBuilder(), rects = [], nextId = 1, prevTips = new Map();
+  let ctx, wipe, builder = createBuilder(), rects = [], nextId = 1, prevTips = new Map();
   state.quadrado = { rects: 0 };
   const withHue = r => ({ ...r, hue: hueFor((r.x1 - r.x0) * (r.y1 - r.y0)) });
   function clear() { rects = []; ctx?.stage.setRects([]); state.quadrado = { rects: 0 }; }
@@ -14,10 +15,11 @@ export function createQuadradoMode({ state, $ }) {
   return {
     id: 'quadrado',
     name: 'Quadrado',
-    enter(c) { ctx = c; $('clear').hidden = false; $('clear').onclick = clear; },
-    exit() { ctx.stage.setRects([]); $('clear').hidden = true; builder = createBuilder(); prevTips = new Map(); },
+    enter(c) { ctx = c; wipe ??= createWipe($('clear'), ctx.stage); wipe.show(clear); },
+    exit() { ctx.stage.setRects([]); wipe?.hide(); builder = createBuilder(); prevTips = new Map(); },
     onKey(k) { if (k === 'c') { clear(); return true; } return false; },
-    update({ view: hands, dt, aspect }) {
+    update({ view: hands, dt, now, aspect }) {
+      wipe.update(hands, now);
       const r = stepBuilder(builder, hands, aspect);
       builder = r.state;
       if (r.done) {
