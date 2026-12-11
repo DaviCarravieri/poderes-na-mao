@@ -62,3 +62,12 @@ export function pinchHand({ cx = .5, cy = .6, k = .1, side = 'Right', gap = .1, 
   tpl[4] = [-.5, -1.1]; tpl[8] = [-.5 + gap, -1.1];
   return build(tpl, { cx, cy, k, side, aspect });
 }
+
+// "Botão de flor": as 5 pontas dos dedos juntas num ponto acima da palma (together) ou a mão aberta.
+export function bloomHand({ cx = .5, cy = .6, k = .1, side = 'Right', together = true, aspect = ASPECT } = {}) {
+  if (!together) return build(OPEN, { cx, cy, k, side, aspect });
+  const tpl = OPEN.map(p => [...p]);
+  [[4, -.08, -1.25], [8, -.04, -1.32], [12, 0, -1.35], [16, .04, -1.32], [20, .08, -1.27]].forEach(([i, x, y]) => { tpl[i] = [x, y]; });
+  [[3, -.3, -.95], [7, -.15, -1.2], [11, 0, -1.25], [15, .12, -1.2], [19, .25, -1.1]].forEach(([i, x, y]) => { tpl[i] = [x, y]; });
+  return build(tpl, { cx, cy, k, side, aspect });
+}

@@ -5,11 +5,13 @@ import { createBuilder, stepBuilder } from '../gestures/pinch.js';
 import { noteFor, crossed, addString } from '../gestures/strings.js';
 import { createInstruments, COLORS } from '../audio/instruments.js';
 import { createStringsView } from '../render/strings.js';
+import { fingersTogether, createWheel, stepWheel } from '../gestures/wheel.js';
+import { createWheelView } from '../render/wheel.js';
 
 const COOLDOWN_MS = 150;
 
 export function createCordasMode({ state, $ }) {
-  let ctx, view, inst, builder = createBuilder(), strings = [], nextId = 1, plucks = 0, timbre = 'piano';
+  let ctx, view, wheelView, wheel = createWheel(), inst, builder = createBuilder(), strings = [], nextId = 1, plucks = 0, timbre = 'piano';
   let prevTips = new Map();
   state.cordas = { strings: 0, plucks: 0, timbre };
 
@@ -24,6 +26,7 @@ export function createCordasMode({ state, $ }) {
     enter(c) {
       ctx = c;
       view ??= createStringsView(ctx.stage);
+      wheelView ??= createWheelView($('stage'), ctx.stage);
       inst ??= createInstruments(ctx.ac, ctx.out);
       view.setVisible(true);
       $('clear').hidden = false;
@@ -32,12 +35,21 @@ export function createCordasMode({ state, $ }) {
     exit() {
       view?.setVisible(false);
       $('clear').hidden = true;
-      builder = createBuilder(); prevTips = new Map();
+      builder = createBuilder(); prevTips = new Map(); wheel = createWheel(); wheelView?.hide();
     },
     onKey(k) { if (k === 'c') { clear(); return true; } return false; },
     update({ view: hands, now, aspect }) {
+      // 0) roda de efeitos: juntar os 5 dedos e abrir
+      const w = stepWheel(wheel, hands, aspect, now);
+      wheel = w.state;
+      if (w.closed && w.chosen) { timbre = w.chosen; ctx.toast(`Efeito: ${timbre}`); }
+      wheelView.update(wheel, timbre);
+      state.wheel = wheel.phase;
+      // os 5 dedos juntos também parecem pinça: essa mão não constrói nem toca; com a roda aberta, ninguém constrói
+      const free = wheel.phase === 'open' ? [] : hands.filter(h => !fingersTogether(h, aspect));
+
       // 1) construir: pinça → corda
-      const r = stepBuilder(builder, hands, aspect);
+      const r = stepBuilder(builder, free, aspect);
       builder = r.state;
       if (r.done) {
         const len = dist(r.done.a, r.done.b, aspect);
@@ -45,7 +57,7 @@ export function createCordasMode({ state, $ }) {
       }
       // 2) tocar: ponta do indicador (8) de cada mão que não está em pinça cruzando uma corda
       const tips = new Map();
-      hands.forEach((h, i) => {
+      free.forEach((h, i) => {
         const key = h.handedness + i, tip = h.points[8], prev = prevTips.get(key);
         tips.set(key, tip);
         if (!prev || builder.held[h.handedness]) return;
@@ -60,7 +72,7 @@ export function createCordasMode({ state, $ }) {
       view.sync(strings, r.preview && { ...r.preview, color: COLORS[timbre] }, now);
       sync();
     },
-    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–']] }),
+    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–'], ['Roda', { closed: '–', armed: 'dedos juntos', open: 'aberta' }[wheel.phase]]] }),
     log: () => ({ cordas: { ...state.cordas } }),
   };
 }

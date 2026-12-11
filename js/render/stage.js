@@ -75,6 +75,13 @@ export function createStage(canvas, video) {
     toScene: p => new THREE.Vector3((p.x - .5) * vw, -(p.y - .5) * vh, 0),
     // tamanho em "altura de vídeo" → mundo
     toSceneLen: l => l * vh,
+    // ponto normalizado do vídeo → pixels CSS do canvas (para sobreposições em HTML/SVG)
+    toScreen: p => {
+      const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight, A = W / H;
+      return { x: (((p.x - .5) * vw) / A + .5) * W, y: (.5 + (p.y - .5) * vh) * H };
+    },
+    // comprimento em alturas de vídeo → pixels CSS
+    toScreenLen: l => l * vh * (canvas.clientHeight || innerHeight),
     get quality() { return quality; },
     setQuality(q) { quality = q; layout(); },
     setBackground(t) { uniforms.tBg.value = t || blank; uniforms.uHasBg.value = t ? 1 : 0; },

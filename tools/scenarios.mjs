@@ -126,6 +126,7 @@ export async function modes(page, waitFor, check, shots) {
   await page.click('#models button[data-mode="cordas"]');
   let s = await waitFor(s => s.mode === 'cordas', 2000);
   check(s.mode === 'cordas', 'troca para Cordas (' + s.mode + ')');
+  check(await page.isHidden('#models'), 'menu fecha depois de escolher');
   check(await page.isHidden('#bg'), 'botões do Kamehameha somem fora dele');
   check(/#cordas$/.test(page.url()), 'endereço guarda o modelo (' + page.url() + ')');
   const left = await page.evaluate(() => { let n = 0; window.__app.stage.scene.traverse(o => { if (o.visible && o.renderOrder >= 10 && (o.isMesh || (o.isPoints && o.geometry.drawRange.count > 0))) n++; }); return n; });
@@ -138,11 +139,18 @@ export async function modes(page, waitFor, check, shots) {
   check(await page.isDisabled('#train-all'), 'Treinar aparece desabilitado (em breve)');
 }
 
+// entra em Cordas do zero (sair e voltar limpa roda e pinça que as mãos do vídeo de teste deixaram)
+async function freshCordas(page, waitFor) {
+  await page.evaluate(() => { window.__fakeHands = () => []; }); // sem mãos do vídeo enquanto troca
+  for (const id of ['blast', 'cordas']) {
+    await page.click('#models-btn'); await page.click(`#models button[data-mode="${id}"]`);
+    await waitFor(s => s.mode === id, 2000);
+  }
+}
+
 // Cordas: duas pinças se afastam e soltam (cria a corda), depois um dedo passa por ela (toca)
 export async function cordas(page, waitFor, check, shots) {
-  await page.evaluate(() => { location.hash = ''; });
-  await page.click('#models-btn'); await page.click('#models button[data-mode="cordas"]');
-  await waitFor(s => s.mode === 'cordas', 2000);
+  await freshCordas(page, waitFor);
   await page.evaluate(() => {
     const OPEN = [[0,0],[-.3,-.2],[-.45,-.4],[-.55,-.55],[-.65,-.7],[-.25,-.9],[-.28,-1.3],[-.3,-1.55],[-.32,-1.75],[0,-1],[0,-1.45],[0,-1.7],[0,-1.95],[.22,-.92],[.25,-1.32],[.27,-1.55],[.28,-1.75],[.4,-.8],[.47,-1.1],[.52,-1.28],[.56,-1.45]];
     const A = 16 / 9, k = .1;
@@ -166,5 +174,40 @@ export async function cordas(page, waitFor, check, shots) {
   check(s.cordas && s.cordas.plucks >= 1, 'dedo cruzando a corda toca (' + JSON.stringify(s.cordas) + ')');
   check(s.cordas.strings === 1, 'tocar não cria corda nova (' + s.cordas.strings + ')');
   await page.screenshot({ path: path.join(shots, 'cordas.png') });
+  await page.evaluate(() => { window.__fakeHands = null; });
+}
+
+// Roda de efeitos: junta os 5 dedos, abre, leva a palma para cima (SAW), junta de novo
+export async function wheel(page, waitFor, check, shots) {
+  await freshCordas(page, waitFor);
+  await page.evaluate(() => {
+    const OPEN = [[0,0],[-.3,-.2],[-.45,-.4],[-.55,-.55],[-.65,-.7],[-.25,-.9],[-.28,-1.3],[-.3,-1.55],[-.32,-1.75],[0,-1],[0,-1.45],[0,-1.7],[0,-1.95],[.22,-.92],[.25,-1.32],[.27,-1.55],[.28,-1.75],[.4,-.8],[.47,-1.1],[.52,-1.28],[.56,-1.45]];
+    const A = 16 / 9, k = .1;
+    const hand = (cx, cy, together) => {
+      const t = OPEN.map(p => [...p]);
+      if (together) {
+        [[4, -.08, -1.25], [8, -.04, -1.32], [12, 0, -1.35], [16, .04, -1.32], [20, .08, -1.27]].forEach(([i, x, y]) => { t[i] = [x, y]; });
+        [[3, -.3, -.95], [7, -.15, -1.2], [11, 0, -1.25], [15, .12, -1.2], [19, .25, -1.1]].forEach(([i, x, y]) => { t[i] = [x, y]; });
+      }
+      return { handedness: 'Right', score: .97, points: t.map(([x, y]) => ({ x: cx + x * k / A, y: cy + y * k, z: 0 })) };
+    };
+    const t0 = performance.now();
+    window.__wheelPhase = 0;
+    window.__fakeHands = now => {
+      const t = (now - t0) / 1000;
+      if (t < .4) return [hand(.5, .65, true)];
+      if (t < .8) return [hand(.5, .65, false)];
+      if (window.__wheelPhase === 0) return [hand(.5, .65 - Math.min(.12, (t - .8) * .3), false)];
+      return [hand(.5, .53, true)];
+    };
+  });
+  let s = await waitFor(s => s.wheel === 'open', 6000);
+  check(s.wheel === 'open', 'juntar os 5 dedos e abrir abre a roda (' + s.wheel + ')');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(shots, 'roda.png') });
+  await page.evaluate(() => { window.__wheelPhase = 1; });
+  s = await waitFor(s => s.cordas && s.cordas.timbre === 'saw', 4000);
+  check(s.cordas && s.cordas.timbre === 'saw', 'palma para cima e juntar escolhe SAW (' + JSON.stringify(s.cordas) + ', roda ' + s.wheel + ')');
+  check(s.wheel !== 'open', 'roda fecha depois de escolher');
   await page.evaluate(() => { window.__fakeHands = null; });
 }
