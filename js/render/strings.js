@@ -1,11 +1,12 @@
-// Cordas na tela: tubos brilhantes na cor do timbre, que vibram quando tocados.
+// Cordas na tela: tubos cromados (matcap: reflexo branco, cor do timbre, borda escura),
+// em mistura normal para aparecer em câmera clara. Vibram quando tocados.
 import * as THREE from 'three';
 
 const SEG = 24;
 
 export function createStringsView(stage) {
   const group = new THREE.Group(); group.renderOrder = 8; stage.scene.add(group);
-  const meshes = new Map(); // id → { core, glow }
+  const meshes = new Map(); // id → { body }
   let previewMesh = null;
 
   const curve = (a, b, amp, phase) => {
@@ -17,21 +18,34 @@ export function createStringsView(stage) {
     }
     return new THREE.CatmullRomCurve3(pts);
   };
-  const tube = (c, r) => new THREE.TubeGeometry(c, SEG, r, 6, false);
-  const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, blending: THREE.AdditiveBlending });
+  const tube = (c, r) => new THREE.TubeGeometry(c, SEG, r, 12, false);
 
+  // matcap = "foto de uma esfera" com a iluminação pronta: o tubo pega a cor pela normal.
+  // Centro branco (reflexo), meio na cor do timbre, borda escura: parece cromo/vidro em qualquer fundo.
+  const caps = new Map();
+  function matcap(color) {
+    if (caps.has(color)) return caps.get(color);
+    const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), c = new THREE.Color(color), hex = k => '#' + c.clone().multiplyScalar(k).getHexString();
+    g.fillStyle = hex(.18); g.fillRect(0, 0, S, S);
+    const r = g.createRadialGradient(S * .42, S * .36, 0, S / 2, S / 2, S / 2);
+    r.addColorStop(0, '#ffffff'); r.addColorStop(.16, '#ffffff'); r.addColorStop(.3, hex(1.15));
+    r.addColorStop(.62, hex(1)); r.addColorStop(.86, hex(.45)); r.addColorStop(1, hex(.12));
+    g.fillStyle = r; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    caps.set(color, t); return t;
+  }
+
+  // sem brilho espalhado: em câmera clara ele vira um retângulo pálido (teste das 00h44)
   function make(color, opacity = 1) {
-    const core = new THREE.Mesh(new THREE.BufferGeometry(), mat(0xffffff, .9 * opacity));
-    const glow = new THREE.Mesh(new THREE.BufferGeometry(), mat(color, .55 * opacity));
-    core.renderOrder = glow.renderOrder = 8; group.add(glow, core);
-    return { core, glow };
+    const body = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshMatcapMaterial({ matcap: matcap(color), transparent: opacity < 1, opacity, depthTest: false, toneMapped: false }));
+    body.renderOrder = 9; group.add(body);
+    return { body, parts: [body] };
   }
-  function shape(m, c) {
-    const r = stage.toSceneLen(.004);
-    m.core.geometry.dispose(); m.core.geometry = tube(c, r);
-    m.glow.geometry.dispose(); m.glow.geometry = tube(c, r * 3.2);
+  function shape(m, a, b, amp, phase) {
+    m.body.geometry.dispose(); m.body.geometry = tube(curve(a, b, amp, phase), stage.toSceneLen(.0075));
   }
-  function drop(m) { group.remove(m.core, m.glow); m.core.geometry.dispose(); m.glow.geometry.dispose(); m.core.material.dispose(); m.glow.material.dispose(); }
+  function drop(m) { group.remove(...m.parts); for (const x of m.parts) { x.geometry.dispose(); x.material.dispose(); } }
 
   return {
     setVisible(v) { group.visible = v; },
@@ -46,14 +60,13 @@ export function createStringsView(stage) {
         if (!m) { m = make(s.color); meshes.set(s.id, m); m.still = false; }
         if (vib || !m.still) {
           const amp = vib ? stage.toSceneLen(.025) * Math.exp(-age * 6) : 0;
-          shape(m, curve(s.a, s.b, amp, age * 70));
+          shape(m, s.a, s.b, amp, age * 70);
           m.still = !vib;
         }
-        m.glow.material.opacity = .55 + (vib ? .35 * Math.exp(-age * 4) : 0);
       }
       if (preview) {
         if (!previewMesh) previewMesh = make(preview.color, .5);
-        shape(previewMesh, curve(preview.a, preview.b, 0, 0));
+        shape(previewMesh, preview.a, preview.b, 0, 0);
       } else if (previewMesh) { drop(previewMesh); previewMesh = null; }
     },
     clear() { for (const m of meshes.values()) drop(m); meshes.clear(); if (previewMesh) { drop(previewMesh); previewMesh = null; } },

@@ -214,9 +214,11 @@ export async function wheel(page, waitFor, check, shots) {
       }
       return { handedness: 'Right', score: .97, points: t.map(([x, y]) => ({ x: cx + x * k / A, y: cy + y * k, z: 0 })) };
     };
-    const t0 = performance.now();
-    window.__wheelPhase = 0;
+    let t0 = null;
+    window.__wheelPhase = 0; window.__hold = true; // __hold: congela na carga para fotografar a bolinha
     window.__fakeHands = now => {
+      if (window.__hold) return [hand(.5, .65, true)];
+      t0 ??= now - 600; // a carga já andou ~0,6 s
       const t = (now - t0) / 1000;
       if (t < 1.4) return [hand(.5, .65, true)];   // segura 1 s: a bolinha enche
       if (t < 1.8) return [hand(.5, .65, false)];
@@ -226,8 +228,11 @@ export async function wheel(page, waitFor, check, shots) {
   });
   let s = await waitFor(s => s.wheel === 'charging', 3000);
   check(s.wheel === 'charging', 'dedos juntos começam a carregar a bolinha (' + s.wheel + ')');
-  await page.waitForTimeout(350);
+  s = await waitFor(s => s.wheel === 'ready', 3000);
+  check(s.wheel === 'ready', 'segurando 1 s a bolinha fica cheia (' + s.wheel + ')');
+  check(await page.evaluate(() => !document.querySelector('.charge-ball').hidden), 'bolinha de carga aparece na tela');
   await page.screenshot({ path: path.join(shots, 'roda-carregando.png') });
+  await page.evaluate(() => { window.__hold = false; });
   s = await waitFor(s => s.wheel === 'open', 6000);
   check(s.wheel === 'open', 'juntar os 5 dedos e abrir abre a roda (' + s.wheel + ')');
   await page.waitForTimeout(1200);
