@@ -10,3 +10,8 @@ test('fumaça de volta ao reaparecer', () => assert.equal(vanishAt(3.7).burst, t
 test('sem fumaça no meio do sumiço', () => assert.equal(vanishAt(2).burst, false));
 test('reaparece no fim', () => assert.equal(vanishAt(5).amount, 0));
 test('termina em 4,6 s', () => { assert.equal(vanishAt(4.5).done, false); assert.equal(vanishAt(4.7).done, true); assert.equal(VANISH.total, 4.6); });
+test('conta_as_fumacas_mesmo_com_fps_baixo', () => {
+  // a 5 FPS o primeiro quadro pode cair depois da janela curta: a contagem não perde a fumaça
+  assert.equal(vanishAt(.2).bursts, 1);
+  assert.equal(vanishAt(3.9).bursts, 2);
+});

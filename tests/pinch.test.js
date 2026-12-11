@@ -64,3 +64,17 @@ test('curta_demais_nao_cria', () => {
   assert.equal(r.done.length, 0);
   assert.ok(PINCH.minLen > 0);
 });
+
+test('mao_some_um_quadro_nao_termina_a_corda', () => {
+  // o MediaPipe perde uma das mãos por 2 quadros no meio do movimento: continua a mesma corda
+  const both = x => [pinchHand({ cx: .5 - x, side: 'Left', gap: .1 }), pinchHand({ cx: .5 + x, side: 'Right', gap: .1 })];
+  const r = drive([both(.05), both(.1), [pinchHand({ cx: .4, side: 'Left', gap: .1 })], [pinchHand({ cx: .38, side: 'Left', gap: .1 })], both(.15), both(.2), [pinchHand({ cx: .3, side: 'Left', gap: .9 }), pinchHand({ cx: .7, side: 'Right', gap: .9 })]]);
+  assert.equal(r.done.length, 1);
+  assert.ok(Math.abs(r.done[0].b.x - r.done[0].a.x) > .3, 'corda inteira, até o último quadro em pinça: ' + JSON.stringify(r.done[0]));
+});
+
+test('mao_sumida_por_muito_tempo_termina_a_corda', () => {
+  const both = [pinchHand({ cx: .3, side: 'Left', gap: .1 }), pinchHand({ cx: .7, side: 'Right', gap: .1 })];
+  const r = drive([both, both, ...times(10, () => [pinchHand({ cx: .3, side: 'Left', gap: .1 })])]);
+  assert.equal(r.done.length, 1);
+});

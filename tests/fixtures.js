@@ -71,3 +71,16 @@ export function bloomHand({ cx = .5, cy = .6, k = .1, side = 'Right', together =
   [[3, -.3, -.95], [7, -.15, -1.2], [11, 0, -1.25], [15, .12, -1.2], [19, .25, -1.1]].forEach(([i, x, y]) => { tpl[i] = [x, y]; });
   return build(tpl, { cx, cy, k, side, aspect });
 }
+
+// punho de verdade: polegar dobrado por cima dos dedos, pontas enroladas embaixo dos nós
+export function realFist(o = {}) {
+  const tpl = OPEN.map(p => [...p]);
+  [[4, -.1, -.75], [3, -.3, -.7], [8, -.2, -.72], [12, 0, -.75], [16, .18, -.72], [20, .33, -.68], [7, -.25, -.85], [11, 0, -.9], [15, .2, -.87], [19, .38, -.8]].forEach(([i, x, y]) => { tpl[i] = [x, y]; });
+  return build(tpl, o);
+}
+// pinça natural: polegar e indicador encostados, os outros três dedos enrolados
+export function curledPinch(o = {}) {
+  const tpl = OPEN.map(p => [...p]);
+  [[4, -.35, -1.1], [8, -.3, -1.12], [12, -.05, -.8], [16, .15, -.78], [20, .32, -.72], [11, 0, -.95], [15, .2, -.9], [19, .38, -.82]].forEach(([i, x, y]) => { tpl[i] = [x, y]; });
+  return build(tpl, o);
+}

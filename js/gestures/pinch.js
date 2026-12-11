@@ -7,6 +7,7 @@ export const PINCH = {
   on: .35,     // polegar-indicador abaixo de 0,35 × escala da mão = fechou a pinça
   off: .5,     // só abre de novo acima de 0,5 (histerese: não pisca no meio do caminho)
   minLen: .08, // menor objeto, em alturas de vídeo
+  lostFrames: 5, // numa construção de duas mãos, uma mão pode sumir até 5 quadros (~150 ms) sem terminar
 };
 
 export function isPinched(hand, aspect, was = false) {
@@ -20,7 +21,7 @@ export function pinchPoint(hand) {
 }
 
 export function createBuilder() {
-  return { held: {}, mode: null, a: null, b: null, side: null, wait: false };
+  return { held: {}, mode: null, a: null, b: null, side: null, wait: false, lost: 0 };
 }
 
 // chave estável por mão: o lado; se o MediaPipe disser dois "Right", a segunda vira "Right1"
@@ -35,12 +36,15 @@ export function stepBuilder(state, hands, aspect) {
   let s = { ...state, held }, done = null;
   const finish = () => {
     if (s.a && s.b && dist(s.a, s.b, aspect) >= PINCH.minLen) done = { a: s.a, b: s.b };
-    s = { ...s, mode: null, a: null, b: null, side: null };
+    s = { ...s, mode: null, a: null, b: null, side: null, lost: 0 };
   };
 
   if (pins.length >= 2 && !s.wait) {
     // duas pinças (ou a segunda chegou no meio do arrasto): de uma à outra
-    s = { ...s, mode: 'two', a: pins[0].p, b: pins[1].p };
+    s = { ...s, mode: 'two', a: pins[0].p, b: pins[1].p, lost: 0 };
+  } else if (s.mode === 'two' && pins.length === 1 && hands.length === 1 && s.lost < PINCH.lostFrames) {
+    // a outra mão sumiu do rastreio (não soltou): segura a corda alguns quadros
+    s = { ...s, lost: s.lost + 1, held: { ...state.held, ...held } };
   } else if (pins.length === 1) {
     if (s.mode === 'two') { finish(); s.wait = true; }          // soltou uma das duas: cria e espera soltar a outra
     else if (!s.wait) {

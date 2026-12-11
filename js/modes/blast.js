@@ -17,13 +17,13 @@ const PHASE = { idle: 'parado', charging: 'carregando', charged: 'carregado!', f
 // deps: { state, debug, $ }  (state é o objeto compartilhado que o teste de fumaça lê)
 export function createBlastMode({ state, debug, $ }) {
   let ctx, beam, smoke, sfx, trainer, sealModel = null, segmenter = null, pose = null;
-  let blast = createBlast(), vanishT = -1, lastBurst = false, sealSince = -1;
+  let blast = createBlast(), vanishT = -1, lastBurst = 0, sealSince = -1;
   let body = null, bodyAt = -1, poseAt = -1, poseEvery = 100;
-  let ready = false;
+  let ready = false, initP = null;
 
   function triggerVanish() {
     if (vanishT >= 0) return;
-    vanishT = performance.now(); lastBurst = false;
+    vanishT = performance.now(); lastBurst = 0;
     if (!state.hasBg) ctx.toast('Grave o fundo primeiro: aí você some de verdade.');
   }
 
@@ -61,7 +61,7 @@ export function createBlastMode({ state, debug, $ }) {
     blast = createBlast(); vanishT = -1; state.vanish = 0; state.vanishing = false; sealSince = -1;
     state.blast = 'idle'; state.charge = 0;
     if (!ready) return;
-    beam.clear();
+    beam.clear(); smoke.clear();
     sfx.update(blast);
     ctx.stage.setVanish(0); ctx.stage.setDim(.85);
   }
@@ -73,7 +73,8 @@ export function createBlastMode({ state, debug, $ }) {
     async enter(c) {
       ctx = c;
       for (const id of ['bg', 'train']) $(id).hidden = false;
-      if (!ready) await init();
+      initP ??= init(); // uma vez só, mesmo se voltar ao modelo antes de terminar de carregar
+      await initP;
     },
     exit() {
       for (const id of ['bg', 'train']) $(id).hidden = true;
@@ -104,11 +105,11 @@ export function createBlastMode({ state, debug, $ }) {
       if (segmenter && state.hasBg && vanishT >= 0 && newFrame) { try { segmenter.update(video, now); } catch (e) { console.warn(e); } }
       if (vanishT >= 0) {
         const v = vanishAt((now - vanishT) / 1000);
-        if (v.burst && !lastBurst) {
+        if (v.bursts > lastBurst) {
           const x = view.length ? view.reduce((a, h) => a + palmCenter(h).x, 0) / view.length : .5;
           smoke.burst({ x: .5 + (x - .5) * .5, y: .55 }, .42);
         }
-        lastBurst = v.burst;
+        lastBurst = v.bursts;
         state.vanish = state.hasBg ? v.amount : 0;
         if (v.done) { vanishT = -1; state.vanish = 0; }
       }

@@ -43,6 +43,8 @@ export function createSmoke(stage) {
   const ps = [];
 
   return {
+    // some com toda a fumaça na hora (troca de modelo)
+    clear() { ps.length = 0; geo.setDrawRange(0, 0); },
     // center: ponto normalizado do vídeo; spread: raio em altura de vídeo
     burst(center, spread = .32) {
       const c = stage.toScene(center), R = stage.toSceneLen(spread);

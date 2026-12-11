@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WHEEL, fingersTogether, createWheel, stepWheel } from '../js/gestures/wheel.js';
-import { bloomHand, fist, openHand, ASPECT } from './fixtures.js';
+import { bloomHand, fist, openHand, realFist, curledPinch, ASPECT } from './fixtures.js';
 
 // frames: [{ at: ms, hands }] → último estado e o que foi escolhido
 function drive(frames, state = createWheel()) {
@@ -63,4 +63,12 @@ test('mao_longe_da_roda_fecha_sem_escolher', () => {
   const r = drive([...abrir(), ...seq(400, 40, 33, () => [bloomHand({ together: false, cx: .9, cy: .3 })])]);
   assert.equal(r.state.phase, 'closed');
   assert.deepEqual(r.chosen, ['nada']);
+});
+
+test('punho_de_verdade_nao_conta_como_dedos_juntos', () => {
+  assert.equal(fingersTogether(realFist(), ASPECT), false);
+});
+
+test('pinca_com_dedos_enrolados_nao_conta_como_dedos_juntos', () => {
+  assert.equal(fingersTogether(curledPinch(), ASPECT), false);
 });

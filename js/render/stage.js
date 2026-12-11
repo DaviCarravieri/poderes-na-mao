@@ -93,6 +93,7 @@ export function createStage(canvas, video) {
   }
   addEventListener('resize', layout);
   video.addEventListener('loadedmetadata', layout);
+  video.addEventListener('resize', layout); // celular girou: o vídeo muda de tamanho depois da janela
   layout();
 
   return {

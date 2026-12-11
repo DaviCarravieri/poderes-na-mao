@@ -120,6 +120,9 @@ export async function rec(page, waitFor, check, shots) {
 }
 
 export async function modes(page, waitFor, check, shots) {
+  await page.keyboard.press('v'); // fumaça no ar na hora de trocar: não pode ficar congelada no outro modelo
+  const puffs = await page.waitForFunction(() => { let n = 0; window.__app.stage.scene.traverse(o => { if (o.isPoints && o.renderOrder === 20) n = o.geometry.drawRange.count; }); return n > 0; }, null, { timeout: 4000 }).then(() => true, () => false);
+  check(puffs, 'tecla V solta fumaça antes de trocar de modelo');
   await page.click('#models-btn');
   const names = await page.$$eval('#models button', bs => bs.map(b => b.textContent));
   check(names.join(',') === 'Kamehameha,Cordas,Quadrado', 'menu Modelos lista os 3 (' + names + ')');

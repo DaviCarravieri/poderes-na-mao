@@ -4,6 +4,7 @@ import { dist, palmCenter, handScale, isOpen } from './geometry.js';
 
 export const WHEEL = {
   together: .45,  // pontas a menos de 0,45 × escala do centro delas = dedos juntos
+  reach: .4,      // …e esse centro longe da palma (≥ 0,4 × escala): dedos esticados para a frente, não um punho
   dead: .6,       // palma a menos de 0,6 × escala do centro = não escolhe nada
   openMs: 600,    // juntar → abrir tem que acontecer em até 0,6 s
   minOpenMs: 250, // aberta há pelo menos isso antes de aceitar fechar
@@ -18,8 +19,9 @@ const TIPS = [4, 8, 12, 16, 20];
 export function fingersTogether(hand, aspect) {
   const p = TIPS.map(i => hand.points[i]);
   const c = { x: p.reduce((a, q) => a + q.x, 0) / 5, y: p.reduce((a, q) => a + q.y, 0) / 5 };
-  const lim = WHEEL.together * handScale(hand, aspect);
-  return p.every(q => dist(q, c, aspect) < lim);
+  const sc = handScale(hand, aspect), lim = WHEEL.together * sc;
+  // punho e pinça com os outros dedos enrolados também juntam as pontas, mas perto da palma
+  return dist(c, palmCenter(hand), aspect) >= WHEEL.reach * sc && p.every(q => dist(q, c, aspect) < lim);
 }
 
 export function createWheel() {
