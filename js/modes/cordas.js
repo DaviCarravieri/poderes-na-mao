@@ -3,7 +3,7 @@
 import { dist } from '../gestures/geometry.js';
 import { createBuilder, stepBuilder } from '../gestures/pinch.js';
 import { noteFor, crossed, addString } from '../gestures/strings.js';
-import { createInstruments, COLORS } from '../audio/instruments.js';
+import { createInstruments, COLORS, LABELS } from '../audio/instruments.js';
 import { createStringsView } from '../render/strings.js';
 import { fingersTogether, createWheel, stepWheel } from '../gestures/wheel.js';
 import { createWheelView } from '../render/wheel.js';
@@ -44,7 +44,7 @@ export function createCordasMode({ state, $ }) {
       // 0) roda de efeitos: juntar os 5 dedos e abrir
       const w = stepWheel(wheel, hands, aspect, now);
       wheel = w.state;
-      if (w.closed && w.chosen) { timbre = w.chosen; ctx.toast(`Efeito: ${timbre}`); }
+      if (w.closed && w.chosen) { timbre = w.chosen; ctx.toast(`Efeito: ${LABELS[timbre]}`); }
       wheelView.update(wheel, timbre);
       state.wheel = wheel.phase;
       // os 5 dedos juntos também parecem pinça: essa mão não constrói nem toca; com a roda aberta, ninguém constrói
@@ -74,7 +74,7 @@ export function createCordasMode({ state, $ }) {
       view.sync(strings, r.preview && { ...r.preview, color: COLORS[timbre] }, now);
       sync();
     },
-    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–'], ['Roda', { closed: '–', charging: `carregando ${Math.round(wheel.progress * 100)}%`, ready: 'abra a mão', open: 'aberta' }[wheel.phase]]] }),
+    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', LABELS[timbre] || timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–'], ['Roda', { closed: '–', charging: `carregando ${Math.round(wheel.progress * 100)}%`, ready: 'abra a mão', open: 'aberta' }[wheel.phase]]] }),
     log: () => ({ cordas: { ...state.cordas } }),
   };
 }

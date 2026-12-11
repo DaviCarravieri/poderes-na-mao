@@ -7,7 +7,7 @@
 ## Modelos
 
 - **Kamehameha**: junte as mãos em concha para carregar; abra as mãos ou empurre para a frente para disparar. O raio vai para onde seus braços apontam e para quando você abaixa as mãos. No mesmo modelo mora o **selo da fumaça**: grave o fundo, treine o selo e faça o gesto para sumir da imagem por 3 s.
-- **Cordas**: pinça (polegar + indicador) com as duas mãos, afaste e solte: nasce uma corda. Passe o dedo por ela para tocar. A nota vem do comprimento (escala pentatônica, sempre afinada). Junte as 5 pontas dos dedos e abra a mão para abrir a **roda de efeitos** (Saw, Bell, Marimba, Bass, Strings, Piano): aponte com a palma e junte os dedos para escolher.
+- **Cordas**: pinça (polegar + indicador) com as duas mãos, afaste e solte: nasce uma corda. Passe o dedo por ela para tocar. A nota vem do comprimento (escala pentatônica, sempre afinada). Junte as 5 pontas dos dedos e segure 1 s (uma bolinha enche); depois abra a mão para abrir a **roda de efeitos** (Eletrônico, Berimbau, Piano, Kalimba, Violão, Pad): aponte com a palma e junte os dedos para escolher. O botão **Limpar tudo** apaga com um clique ou com o dedo parado em cima por 1 s.
 - **Quadrado**: duas pinças desenham um retângulo; dentro dele a imagem fica em negativo, e as cores giram conforme ele cresce. Solte e ele fica na tela, e dá para empurrar com os dedos.
 
 Com uma mão só (celular na outra mão): pinça, arrasta e solta.

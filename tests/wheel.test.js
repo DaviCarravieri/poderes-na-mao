@@ -34,14 +34,14 @@ test('abrir_devagar_demais_nao_abre', () => {
   assert.notEqual(state.phase, 'open');
 });
 
-test('palma_para_cima_escolhe_saw', () => {
+test('palma_para_cima_escolhe_eletro', () => {
   const { state } = drive([...abrir(), ...seq(O + 100, 6, 33, () => [bloomHand({ together: false, cy: .5 })])]);
-  assert.equal(WHEEL.order[state.sector], 'saw');
+  assert.equal(WHEEL.order[state.sector], 'eletro');
 });
 
-test('palma_para_baixo_a_direita_escolhe_marimba', () => {
+test('palma_para_baixo_a_direita_escolhe_piano', () => {
   const { state } = drive([...abrir(), ...seq(O + 100, 6, 33, () => [bloomHand({ together: false, cx: .5 + .0866 / ASPECT, cy: .65 })])]);
-  assert.equal(WHEEL.order[state.sector], 'marimba');
+  assert.equal(WHEEL.order[state.sector], 'piano');
 });
 
 test('zona_morta_nao_escolhe', () => {
@@ -52,7 +52,7 @@ test('zona_morta_nao_escolhe', () => {
 test('juntar_de_novo_fecha_e_devolve_o_setor', () => {
   const r = drive([...abrir(), ...seq(O + 100, 6, 33, () => [bloomHand({ together: false, cy: .5 })]), ...seq(O + 300, 3, 33, () => [bloomHand({ cy: .5 })])]);
   assert.equal(r.state.phase, 'closed');
-  assert.deepEqual(r.chosen, ['saw']);
+  assert.deepEqual(r.chosen, ['eletro']);
 });
 
 test('depois_de_escolher_abrir_a_mao_nao_reabre', () => {

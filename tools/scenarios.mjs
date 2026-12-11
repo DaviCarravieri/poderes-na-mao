@@ -200,7 +200,7 @@ export async function cordas(page, waitFor, check, shots) {
   await page.evaluate(() => { window.__fakeHands = null; });
 }
 
-// Roda de efeitos: junta os 5 dedos, abre, leva a palma para cima (SAW), junta de novo
+// Roda de efeitos: junta os 5 dedos, abre, leva a palma para cima (Eletrônico), junta de novo
 export async function wheel(page, waitFor, check, shots) {
   await freshCordas(page, waitFor);
   await page.evaluate(() => {
@@ -233,8 +233,8 @@ export async function wheel(page, waitFor, check, shots) {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(shots, 'roda.png') });
   await page.evaluate(() => { window.__wheelPhase = 1; });
-  s = await waitFor(s => s.cordas && s.cordas.timbre === 'saw', 4000);
-  check(s.cordas && s.cordas.timbre === 'saw', 'palma para cima e juntar escolhe SAW (' + JSON.stringify(s.cordas) + ', roda ' + s.wheel + ')');
+  s = await waitFor(s => s.cordas && s.cordas.timbre === 'eletro', 4000);
+  check(s.cordas && s.cordas.timbre === 'eletro', 'palma para cima e juntar escolhe Eletrônico (' + JSON.stringify(s.cordas) + ', roda ' + s.wheel + ')');
   check(s.wheel !== 'open', 'roda fecha depois de escolher');
   await page.evaluate(() => { window.__fakeHands = null; });
 }

@@ -14,7 +14,7 @@ export const WHEEL = {
   lostMs: 1000,   // sem mão por 1 s com a roda aberta: fecha sem escolher
   far: 4,         // mão a mais de 4 × escala do centro…
   farMs: 800,     // …por 0,8 s: a pessoa foi fazer outra coisa, fecha sem escolher
-  order: ['saw', 'bell', 'marimba', 'bass', 'strings', 'piano'], // sentido horário a partir do topo
+  order: ['eletro', 'berimbau', 'piano', 'kalimba', 'violao', 'pad'], // sentido horário a partir do topo
 };
 
 const TIPS = [4, 8, 12, 16, 20];
