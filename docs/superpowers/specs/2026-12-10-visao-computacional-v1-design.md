@@ -27,7 +27,7 @@ Inspiração: Teachable Machine (Google). A parte de "ensinar gestos" é a v2.
 - O seletor de modelos não tem animação elaborada.
 
 ## Anti-metas (falha mesmo que "funcione")
-- Usar nome ou marca de terceiros: Kamehameha, Naruto, Lula Molusco, "sabre de luz". Os nomes públicos são genéricos.
+- Copiar arte, logo ou áudio oficial de outras marcas. (Os nomes, como Kamehameha, Naruto, Lula Molusco e sabre de luz, o Davi decidiu usar: só em texto, com desenhos próprios.)
 - Chamar o classificador de "LLM".
 - Ficar com cara de template de IA. O visual segue o estilo dev/Windows 7 que já está no site.
 - Travar o celular. Se o FPS cair, a qualidade baixa sozinha (o mecanismo já existe).

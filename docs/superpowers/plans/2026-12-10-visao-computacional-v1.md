@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - No build step, no server code. Runs from any static server; camera needs localhost or HTTPS.
-- Public names are generic only: "Energy Blast", "Selo da fumaça", "Cordas", "Quadrado". Never Kamehameha, Naruto, Lula Molusco, "sabre de luz", and never call the classifier "LLM".
+- Names: Davi decided (2026-12-10) to use the real names where he wants them ("Kamehameha", "Naruto"/jutsu, "Lula Molusco", "sabre de luz"). Use the names in text only; never copy official art, logos or audio from those franchises (draw our own). Never call the classifier "LLM".
 - UI copy in Portuguese; keep the existing Windows 7 / dev look (`.win`, `.tb`, gray buttons).
 - Timbres: `saw`, `bell`, `marimba`, `bass`, `strings`, `piano`. Colors: piano `#ff7ad9`, bell `#38c8ff`, marimba `#ffc23a`, saw `#c8ff3a`, strings `#ff9a3a`, bass `#ff4a5a`.
 - Notes: A minor pentatonic, A2 to A5 (16 notes). A longer string plays a lower note.
