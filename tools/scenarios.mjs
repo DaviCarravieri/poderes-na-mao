@@ -198,13 +198,17 @@ export async function wheel(page, waitFor, check, shots) {
     window.__wheelPhase = 0;
     window.__fakeHands = now => {
       const t = (now - t0) / 1000;
-      if (t < .4) return [hand(.5, .65, true)];
-      if (t < .8) return [hand(.5, .65, false)];
-      if (window.__wheelPhase === 0) return [hand(.5, .65 - Math.min(.12, (t - .8) * .3), false)];
+      if (t < 1.4) return [hand(.5, .65, true)];   // segura 1 s: a bolinha enche
+      if (t < 1.8) return [hand(.5, .65, false)];
+      if (window.__wheelPhase === 0) return [hand(.5, .65 - Math.min(.12, (t - 1.8) * .3), false)];
       return [hand(.5, .53, true)];
     };
   });
-  let s = await waitFor(s => s.wheel === 'open', 6000);
+  let s = await waitFor(s => s.wheel === 'charging', 3000);
+  check(s.wheel === 'charging', 'dedos juntos começam a carregar a bolinha (' + s.wheel + ')');
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(shots, 'roda-carregando.png') });
+  s = await waitFor(s => s.wheel === 'open', 6000);
   check(s.wheel === 'open', 'juntar os 5 dedos e abrir abre a roda (' + s.wheel + ')');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(shots, 'roda.png') });

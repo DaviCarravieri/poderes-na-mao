@@ -72,7 +72,7 @@ export function createCordasMode({ state, $ }) {
       view.sync(strings, r.preview && { ...r.preview, color: COLORS[timbre] }, now);
       sync();
     },
-    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–'], ['Roda', { closed: '–', armed: 'dedos juntos', open: 'aberta' }[wheel.phase]]] }),
+    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–'], ['Roda', { closed: '–', charging: `carregando ${Math.round(wheel.progress * 100)}%`, ready: 'abra a mão', open: 'aberta' }[wheel.phase]]] }),
     log: () => ({ cordas: { ...state.cordas } }),
   };
 }
