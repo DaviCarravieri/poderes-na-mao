@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBlast, stepBlast, forceFire } from '../js/gestures/blast.js';
-import { openHand, pair, run } from './fixtures.js';
+import { openHand, fist, pair, run } from './fixtures.js';
 
 const charged = () => run(stepBlast, createBlast(), () => pair(), 1.7);
 
@@ -147,6 +147,43 @@ test('mão some por pouco tempo: carga não cai', () => {
 });
 
 test('mão some por muito tempo: carga cai', () => {
+  // (uma mão sozinha no lugar da concha agora segura a carga: ver mao_some_na_concha_e_a_carga_continua)
   const c = charged();
-  assert.ok(run(stepBlast, c.state, () => [openHand()], .8, c.t).state.charge < 1);
+  assert.ok(run(stepBlast, c.state, () => [], .8, c.t).state.charge < 1);
+});
+
+// 3ª rodada (gravações das 19h58/19h59): na concha a mão de baixo some ou parece fechada
+const off = .6 * .1 / (16 / 9);
+test('concha_com_a_mao_de_baixo_fechada_carrega', () => {
+  const { state } = run(stepBlast, createBlast(), () => [openHand({ cx: .5 - off, side: 'Left' }), fist({ cx: .5 + off, cy: .75, side: 'Right' })], 1.7);
+  assert.equal(state.phase, 'charged');
+});
+
+test('duas_maos_fechadas_nao_carregam', () => {
+  // o selo (dedos/punho) não pode virar carga do Energy Blast
+  const { state } = run(stepBlast, createBlast(), () => [fist({ cx: .5 - off, side: 'Left' }), fist({ cx: .5 + off, side: 'Right' })], 2);
+  assert.equal(state.charge, 0);
+});
+
+test('mao_some_na_concha_e_a_carga_continua', () => {
+  // juntou as mãos, o MediaPipe perdeu uma (uma cobre a outra): continua carregando
+  const s = run(stepBlast, createBlast(), () => pair(), .5);
+  const { state } = run(stepBlast, s.state, () => [openHand({ cx: .5 - off, side: 'Left' })], 1.3, s.t);
+  assert.equal(state.phase, 'charged');
+});
+
+test('mao_sozinha_longe_da_concha_nao_segura_a_carga', () => {
+  const s = run(stepBlast, createBlast(), () => pair(), .5);
+  const { state } = run(stepBlast, s.state, () => [openHand({ cx: .85, side: 'Left' })], 1.3, s.t);
+  assert.equal(state.phase, 'idle');
+});
+
+test('disparando_a_mao_esticada_manda_na_mira', () => {
+  // corpo à esquerda, uma mão esticada para a direita e a outra caída perto do corpo
+  const f = firing();
+  const body = { shoulders: [{ x: .17, y: .55 }, { x: .27, y: .55 }] };
+  const { state } = run((s, h, dt, t, a) => stepBlast(s, h, dt, t, a, body), f.state,
+    () => [openHand({ cx: .5, cy: .5, side: 'Left' }), openHand({ cx: .32, cy: .78, side: 'Right' })], 20 / 30, f.t);
+  assert.ok(state.aim.x > .8, JSON.stringify(state.aim));
+  assert.ok(Math.abs(state.origin.x - .5) < .03, 'origem na mão esticada: ' + JSON.stringify(state.origin));
 });

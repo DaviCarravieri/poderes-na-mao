@@ -44,6 +44,16 @@ export function aimFrom(origin, body, aspect) {
 function originOf(hands) {
   return hands.length >= 2 ? mid(palmCenter(hands[0]), palmCenter(hands[1])) : palmCenter(hands[0]);
 }
+// Disparando: com o corpo visível, manda a mão mais longe do peito (a do braço esticado).
+// A outra mão caída perto do corpo puxava a média e o raio piscava de frente.
+function leadOf(hands, body, aspect) {
+  const sh = body?.shoulders;
+  if (!sh || sh.length < 2 || hands.length < 2) return originOf(hands);
+  const c = { x: (sh[0].x + sh[1].x) / 2, y: (sh[0].y + sh[1].y) / 2 };
+  const [a, b] = hands.map(palmCenter);
+  if (dist(a, b, aspect) < BLAST.togetherDist * (handScale(hands[0], aspect) + handScale(hands[1], aspect)) / 2) return mid(a, b);
+  return dist(a, c, aspect) >= dist(b, c, aspect) ? a : b;
+}
 const phaseOf = c => (c <= 0 ? 'idle' : c >= 1 ? 'charged' : 'charging');
 
 function fire(s, hands, aspect, body) {
@@ -60,31 +70,39 @@ export function stepBlast(state, rawHands, dt, nowMs, aspect, body = null) {
       return lostMs > BLAST.lostMs ? createBlast() : { ...state, lostMs };
     }
     if (hands.every(h => palmCenter(h).y >= BLAST.lowerY)) return createBlast();
-    const origin = originOf(hands), target = aimFrom(origin, body, aspect), a = BLAST.aimLerp, p = state.aim;
+    const origin = leadOf(hands, body, aspect), target = aimFrom(origin, body, aspect), a = BLAST.aimLerp, p = state.aim;
     return { ...state, lostMs: 0, origin,
       aim: norm({ x: p.x + (target.x - p.x) * a, y: p.y + (target.y - p.y) * a, z: p.z + (target.z - p.z) * a }) };
   }
 
-  let together = false, scale = 0;
+  let together = false, solo = false, scale = 0;
   if (hands.length === 2) {
     const [a, b] = hands;
     scale = (handScale(a, aspect) + handScale(b, aspect)) / 2;
-    together = isOpen(a, aspect) && isOpen(b, aspect) && palmCenter(a).y < BLAST.lowerY && palmCenter(b).y < BLAST.lowerY && dist(palmCenter(a), palmCenter(b), aspect) < BLAST.togetherDist * scale;
+    // na concha a mão de baixo costuma parecer fechada: basta uma aberta (duas fechadas = selo, não carrega)
+    together = (isOpen(a, aspect) || isOpen(b, aspect)) && palmCenter(a).y < BLAST.lowerY && palmCenter(b).y < BLAST.lowerY && dist(palmCenter(a), palmCenter(b), aspect) < BLAST.togetherDist * scale;
+  } else if (hands.length === 1 && state.charge > 0 && state.origin) {
+    // uma mão cobriu a outra e o MediaPipe perdeu uma: se a que sobrou está na concha, segue carregando
+    const h = hands[0], p = palmCenter(h);
+    solo = together = isOpen(h, aspect) && p.y < BLAST.lowerY && dist(p, state.origin, aspect) < BLAST.togetherDist * handScale(h, aspect);
   }
 
-  // uma das mãos sumiu por pouco tempo (comum com as mãos encostadas): segura a carga e o histórico
-  const lostMs = !together && hands.length < 2 && state.charge > 0 ? state.lostMs + dt * 1000 : 0;
-  if (lostMs > 0 && lostMs <= BLAST.lostMs) return { ...state, lostMs, origin: hands.length ? originOf(hands) : state.origin };
+  // sumiram as mãos por pouco tempo: segura a carga. Passou da tolerância, descarrega (sem rearmar a espera).
+  const lost = !together && hands.length < 2 && state.charge > 0;
+  const lostMs = lost ? state.lostMs + dt * 1000 : 0;
+  if (lost && lostMs <= BLAST.lostMs) return { ...state, lostMs }; // origem fica na concha
 
   const charge = together ? Math.min(1, state.charge + dt / BLAST.chargeSec) : Math.max(0, state.charge - dt / BLAST.decaySec);
-  const scaleHist = together ? [...state.scaleHist, { t: nowMs, s: scale }].filter(h => nowMs - h.t <= BLAST.pushWindowMs) : [];
-  const origin = hands.length ? originOf(hands) : state.origin;
-  const next = { ...state, charge, scaleHist, lostMs: 0, phase: phaseOf(charge), origin, together };
+  // com uma mão só a escala não compara com a média de duas: o histórico do empurrão fica parado
+  const scaleHist = solo ? state.scaleHist : together ? [...state.scaleHist, { t: nowMs, s: scale }].filter(h => nowMs - h.t <= BLAST.pushWindowMs) : [];
+  // uma mão fora da concha não arrasta a origem (senão ela "vira" a concha no quadro seguinte)
+  const origin = hands.length === 2 || solo || (hands.length && !state.charge) ? originOf(hands) : state.origin;
+  const next = { ...state, charge, scaleHist, lostMs, phase: phaseOf(charge), origin, together };
 
   // abrir a concha: estava junto e carregado, e as palmas se afastaram
   if (!together && state.together && hands.length === 2 && state.charge >= BLAST.fireMinCharge) return fire(next, hands, aspect, body);
 
-  if (together && charge >= BLAST.fireMinCharge && scaleHist.length >= 3) {
+  if (together && !solo && charge >= BLAST.fireMinCharge && scaleHist.length >= 3) {
     const min = Math.min(...scaleHist.map(h => h.s));
     if (scale / min >= BLAST.pushRatio) return fire(next, hands, aspect, body);
   }
