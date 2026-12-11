@@ -1,8 +1,8 @@
 // Sons sintetizados com Web Audio: zumbido da carga, estrondo e chiado do raio.
-export function createSfx() {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return { update() {}, resume() {} };
-  const ac = new Ctx(), master = ac.createGain(); master.gain.value = .7; master.connect(ac.destination);
+// ac/out: contexto de áudio e saída compartilhados pelo site (um só AudioContext para todos os modelos).
+export function createSfx(ac, out) {
+  if (!ac) return { update() {}, resume() {} };
+  const master = ac.createGain(); master.gain.value = .7; master.connect(out || ac.destination);
   const noise = (() => { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
 
   // zumbido: serra + seno filtrados, sobem com a carga

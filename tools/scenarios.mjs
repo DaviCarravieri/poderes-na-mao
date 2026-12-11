@@ -118,3 +118,22 @@ export async function rec(page, waitFor, check, shots) {
   const v = files.find(f => /\.(webm|mp4)$/.test(f.suggestedFilename()));
   if (v) await v.saveAs(path.join(shots, v.suggestedFilename()));
 }
+
+export async function modes(page, waitFor, check, shots) {
+  await page.click('#models-btn');
+  const names = await page.$$eval('#models button', bs => bs.map(b => b.textContent));
+  check(names.join(',') === 'Kamehameha,Cordas,Quadrado', 'menu Modelos lista os 3 (' + names + ')');
+  await page.click('#models button[data-mode="cordas"]');
+  let s = await waitFor(s => s.mode === 'cordas', 2000);
+  check(s.mode === 'cordas', 'troca para Cordas (' + s.mode + ')');
+  check(await page.isHidden('#bg'), 'botões do Kamehameha somem fora dele');
+  check(/#cordas$/.test(page.url()), 'endereço guarda o modelo (' + page.url() + ')');
+  const left = await page.evaluate(() => { let n = 0; window.__app.stage.scene.traverse(o => { if (o.visible && o.renderOrder >= 10 && (o.isMesh || (o.isPoints && o.geometry.drawRange.count > 0))) n++; }); return n; });
+  check(left === 0, 'nada do Kamehameha sobra na tela em Cordas (' + left + ' objetos)');
+  await page.screenshot({ path: path.join(shots, 'modelo-cordas.png') });
+  await page.click('#models-btn');
+  await page.click('#models button[data-mode="blast"]');
+  s = await waitFor(s => s.mode === 'blast', 2000);
+  check(s.mode === 'blast' && await page.isVisible('#bg'), 'volta para o Kamehameha com os botões');
+  check(await page.isDisabled('#train-all'), 'Treinar aparece desabilitado (em breve)');
+}

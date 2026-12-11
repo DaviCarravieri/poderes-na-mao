@@ -74,6 +74,12 @@ export function createBeam(stage, color = 0x38c8ff) {
   const cam = stage.camera, camBase = cam.position.clone();
 
   return {
+    // some com tudo na hora (troca de modelo): bola, raio, clarão e faíscas
+    clear() {
+      for (const m of [orb, ray, flash]) m.visible = false;
+      sparks.length = 0; sGeo.setDrawRange(0, 0); orbPos = null; firingSince = -1; shake = 0;
+      cam.position.copy(camBase);
+    },
     update(b, dt, nowMs) {
       const t = nowMs / 1000;
       for (const m of [orb, ray, flash]) m.material.uniforms.uTime.value = t;

@@ -87,3 +87,13 @@ small{color:var(--muted);font-size:12px}
 .foot{margin-top:28px;margin-bottom:0;color:var(--muted);font-size:13px}
 .foot a{color:#0066cc}
 @media(max-width:700px){.powers{grid-template-columns:minmax(0,1fr)}.flow li{grid-template-columns:minmax(0,1fr);gap:2px}.panel{width:200px}.trainer{width:auto;right:10px}}
+
+/* topo: Modelos / Treinar */
+.top{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6}
+.top .menu{position:absolute;top:100%;left:0;margin-top:4px;min-width:170px;display:flex;flex-direction:column;padding:4px;gap:2px}
+.top .menu button{text-align:left;border-color:transparent;background:#fff}
+.top .menu button:hover{background:#e5f1fb;border-color:#3c7fb1}
+.top .menu button[aria-pressed="true"]{font-weight:600}
+.top .menu button[aria-pressed="true"]::before{content:"● ";color:#2a8a2a}
+.top button[disabled]{color:#8a8a8a}
+body:not([data-mode="blast"]) .only-blast{display:none}

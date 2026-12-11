@@ -36,3 +36,9 @@ test('guarda os ombros quando o corpo aparece', () => {
   assert.deepEqual(a.shoulders, [[.412, .5], [.3, .49]]);
   assert.equal(b.shoulders, null);
 });
+test('quadro de outro modelo (sem blast) também grava', () => {
+  const log = createFrameLog({});
+  log.add({ ...base, blast: null, hands: [], mode: 'cordas' });
+  const f = log.toJSON().frames[0];
+  assert.equal(f.blast, null); assert.equal(f.mode, 'cordas');
+});

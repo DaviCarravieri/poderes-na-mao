@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poderes na mão</title>
-<meta name="description" content="Visão computacional no navegador: a webcam rastreia suas mãos e os gestos soltam poderes na tela. MediaPipe + Three.js.">
+<title>Visão computacional</title>
+<meta name="description" content="Experimente a visão computacional na prática: a câmera rastreia suas mãos e os gestos viram ações na tela. Open source, roda no navegador. MediaPipe + Three.js.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%2338c8ff%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
@@ -22,7 +22,13 @@
   <canvas id="cv"></canvas>
   <video id="vid" playsinline muted></video>
 
-  <header class="brand">poderes-na-mao <span>v0.6 · MediaPipe + Three.js</span></header>
+  <header class="brand">visao-computacional <span>v0.7 · MediaPipe + Three.js</span></header>
+
+  <nav id="top" class="top" hidden>
+    <button id="models-btn" type="button" aria-haspopup="true">Modelos ▾</button>
+    <button id="train-all" type="button" disabled title="em breve">Treinar</button>
+    <div id="models" class="menu win" hidden role="menu"></div>
+  </nav>
 
   <aside id="panel" class="panel win" hidden>
     <div class="tb">Por dentro</div>
@@ -31,11 +37,11 @@
       <dt>FPS</dt><dd id="p-fps">0</dd>
       <dt>Mãos</dt><dd id="p-hands">0</dd>
       <dt>Confiança</dt><dd id="p-conf">–</dd>
-      <dt>Gesto</dt><dd id="p-gesture">–</dd>
-      <dt>Energy Blast</dt><dd id="p-blast">parado</dd>
+      <dt>Modelo</dt><dd id="p-model">–</dd>
     </dl>
-    <div class="meter" aria-label="Carga"><b id="p-charge"></b></div>
-    <p class="keys"><kbd>H</kbd> raio-x · <kbd>P</kbd> painel · <kbd>Q</kbd> qualidade: <span id="p-quality">alta</span> · <kbd>V</kbd> sumir · <kbd>T</kbd> treinar · <kbd>R</kbd> gravar</p>
+    <dl id="p-rows"></dl>
+    <div id="p-meter" class="meter" aria-label="Carga"><b id="p-charge"></b></div>
+    <p class="keys"><kbd>H</kbd> raio-x · <kbd>P</kbd> painel · <kbd>Q</kbd> qualidade: <span id="p-quality">alta</span> · <kbd>R</kbd> gravar<span class="only-blast"> · <kbd>V</kbd> sumir · <kbd>T</kbd> treinar</span></p>
     </div>
   </aside>
 
@@ -67,13 +73,13 @@
 
   <section id="start" class="start">
     <div class="card win">
-      <div class="tb">Poderes na mão</div>
+      <div class="tb">Visão computacional</div>
       <div class="wb">
-        <h1>Poderes na mão</h1>
-        <p>A webcam rastreia suas mãos com IA, direto no navegador, e os gestos viram poderes na tela.</p>
+        <h1>Experimente a visão computacional na prática!</h1>
+        <p>A câmera rastreia suas mãos com IA, direto no navegador, e os gestos viram ações na tela.</p>
         <ul class="tips">
-          <li><b>Energy Blast:</b> junte as mãos abertas para carregar, depois abra ou empurre.</li>
-          <li><b>Selo da fumaça:</b> grave o fundo, treine o selo e faça o gesto para sumir.</li>
+          <li><b>Kamehameha:</b> junte as mãos em concha para carregar, depois abra ou empurre.</li>
+          <li><b>Modelos:</b> no menu de cima você troca para Cordas (música no ar) e Quadrado.</li>
         </ul>
         <p class="actions"><button id="go" type="button">Ligar a câmera</button></p>
         <p id="err" class="err" role="alert"></p>
@@ -95,7 +101,7 @@
   </ol>
   <div class="powers">
     <article>
-      <h3>Energy Blast</h3>
+      <h3>Kamehameha</h3>
       <p>Uma máquina de estados olha as duas mãos. Com as palmas perto uma da outra e pelo menos uma aberta, a energia carrega (na concha a mão de baixo parece fechada, e duas fechadas é o selo). Se o MediaPipe perde uma mão porque a outra cobriu, a que sobrou no mesmo lugar segura a carga. O raio dispara quando você abre a concha (as mãos se afastam com a carga cheia) ou quando as mãos ficam 22% maiores na imagem em menos de 0,65 s, que é o empurrão para a frente. A direção vem de um segundo modelo, o PoseLandmarker, que acha seus ombros: o raio aponta do peito para as mãos, como o braço aponta. Mãos na frente do peito, ele sai de frente; braços esticados para um lado, ele vai para esse lado. Esse modelo só roda durante o disparo, para não pesar no FPS. Tentei antes usar a inclinação da palma (a profundidade do MediaPipe é ruidosa demais) e o movimento das mãos (subir as mãos ao disparar fazia o raio ir para cima). Ele para quando as palmas descem para a parte de baixo da tela.</p>
     </article>
     <article>
@@ -103,7 +109,7 @@
       <p>Com as mãos encaixadas, uma tapa a outra, e regra fixa não funciona. Então o selo é aprendido: você grava exemplos, cada quadro vira um vetor de 85 números (pontos relativos ao pulso, divididos pelo tamanho da mão) e um k-vizinhos mais próximos (k = 5) decide se é o selo. Com 80% de confiança por 0,4 s, sobe a fumaça e o shader troca os pixels da pessoa pela foto do fundo, usando a máscara do segmentador.</p>
     </article>
   </div>
-  <p class="foot">Feito por Davi Carravieri · <a href="https://github.com/DaviCarravieri/poderes-na-mao">código no GitHub</a></p>
+  <p class="foot">Feito por Davi Carravieri · <a href="https://github.com/DaviCarravieri/poderes-na-mao">código aberto no GitHub</a></p>
 </section>
 <script type="module" src="js/main.js"></script>
 <script>
