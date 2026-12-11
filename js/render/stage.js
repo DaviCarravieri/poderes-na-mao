@@ -9,7 +9,17 @@ const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionM
 const FRAG = `
 uniform sampler2D tVideo, tBg, tMask;
 uniform float uVanish, uHasBg, uHasMask, uDim;
+uniform vec4 uRects[4];      // quadrados em coordenadas da tela (x0, y0, x1, y1), y para baixo
+uniform float uRectHue[4];
+uniform int uRectCount;
 varying vec2 vUv;
+// gira o tom da cor (espaço YIQ)
+vec3 hueRot(vec3 c, float a){
+  const mat3 toYIQ = mat3(.299, .596, .211, .587, -.274, -.523, .114, -.322, .312);
+  const mat3 toRGB = mat3(1., 1., 1., .956, -.272, -1.106, .621, -.647, 1.703);
+  vec3 q = toYIQ * c; float h = atan(q.z, q.y) + a, ch = length(q.yz);
+  return toRGB * vec3(q.x, ch * cos(h), ch * sin(h));
+}
 void main(){
   vec2 uv = vec2(1. - vUv.x, vUv.y);              // espelho
   vec3 col = texture2D(tVideo, uv).rgb;
@@ -24,6 +34,21 @@ void main(){
     }
     col = mix(col, texture2D(tBg, uv).rgb, m * uVanish);
   }
+  // Quadrado: dentro fica negativo, e o tom gira conforme o tamanho
+  vec2 sp = vec2(vUv.x, 1. - vUv.y);
+  float edge = 0.;
+  for (int i = 0; i < 4; i++) {
+    if (i >= uRectCount) break;
+    vec4 r = uRects[i];
+    if (sp.x >= r.x && sp.x <= r.z && sp.y >= r.y && sp.y <= r.w) {
+      // o vídeo chega em cor linear: inverte em sRGB (como o olho vê), senão o negativo fica lavado
+      vec3 srgb = pow(max(col, 0.), vec3(1. / 2.2));
+      col = pow(clamp(hueRot(1. - srgb, uRectHue[i] * 6.2832), 0., 1.), vec3(2.2));
+      float d = min(min(sp.x - r.x, r.z - sp.x), min(sp.y - r.y, r.w - sp.y));
+      edge = max(edge, 1. - smoothstep(.0, .003, d));
+    }
+  }
+  col = mix(clamp(col, 0., 1.), vec3(1.), edge * .8);
   gl_FragColor = vec4(col * uDim, 1.);
   #include <colorspace_fragment>
 }`;
@@ -40,6 +65,7 @@ export function createStage(canvas, video) {
   const uniforms = {
     tVideo: { value: tex }, tBg: { value: blank }, tMask: { value: blank },
     uVanish: { value: 0 }, uHasBg: { value: 0 }, uHasMask: { value: 0 }, uDim: { value: .85 },
+    uRects: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRectHue: { value: [0, 0, 0, 0] }, uRectCount: { value: 0 },
   };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, depthWrite: false }));
   quad.renderOrder = -1;
@@ -88,6 +114,12 @@ export function createStage(canvas, video) {
     setMask(t) { uniforms.tMask.value = t || blank; uniforms.uHasMask.value = t ? 1 : 0; },
     setVanish(v) { uniforms.uVanish.value = v; },
     setDim(v) { uniforms.uDim.value = v; },
+    // até 4 quadrados em negativo: [{ x0, y0, x1, y1, hue }] em coordenadas do vídeo espelhado
+    setRects(list) {
+      const n = Math.min(4, list.length);
+      for (let i = 0; i < n; i++) { const r = list[i]; uniforms.uRects.value[i].set(r.x0, r.y0, r.x1, r.y1); uniforms.uRectHue.value[i] = r.hue || 0; }
+      uniforms.uRectCount.value = n;
+    },
     render() { composer.render(); },
   };
 }

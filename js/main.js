@@ -12,8 +12,8 @@ import { createFrameLog } from './debug/framelog.js';
 import { createRecorder } from './debug/recorder.js';
 import { createModeSwitcher } from './modes/switcher.js';
 import { createBlastMode } from './modes/blast.js';
-import { createStubMode } from './modes/stub.js';
 import { createCordasMode } from './modes/cordas.js';
+import { createQuadradoMode } from './modes/quadrado.js';
 
 window.__loaded = true;
 
@@ -27,7 +27,7 @@ if (DEBUG) window.__app = { state, THREE: null };
 const modes = createModeSwitcher([
   createBlastMode({ state, debug: DEBUG, $ }),
   createCordasMode({ state, $ }),
-  createStubMode('quadrado', 'Quadrado'),
+  createQuadradoMode({ state, $ }),
 ], 'blast');
 
 const autoQ = createAutoQuality('alta');

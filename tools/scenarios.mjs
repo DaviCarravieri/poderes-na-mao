@@ -211,3 +211,47 @@ export async function wheel(page, waitFor, check, shots) {
   check(s.wheel !== 'open', 'roda fecha depois de escolher');
   await page.evaluate(() => { window.__fakeHands = null; });
 }
+
+// Quadrado: duas pinças desenham, soltam; o meio fica em negativo
+export async function quadrado(page, waitFor, check, shots) {
+  await page.evaluate(() => { window.__fakeHands = () => []; });
+  for (const id of ['blast', 'quadrado']) { await page.click('#models-btn'); await page.click(`#models button[data-mode="${id}"]`); await waitFor(s => s.mode === id, 2000); }
+  // brilho (Y) do pixel do centro de um print, lido com o ffmpeg (o canvas WebGL não guarda o quadro)
+  const lum = async file => {
+    const { execFileSync } = await import('node:child_process');
+    const vp = page.viewportSize();
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', `crop=1:1:${Math.round(vp.width * .5)}:${Math.round(vp.height * .52)}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+    return .299 * raw[0] + .587 * raw[1] + .114 * raw[2];
+  };
+  await page.evaluate(() => {
+    const OPEN = [[0,0],[-.3,-.2],[-.45,-.4],[-.55,-.55],[-.65,-.7],[-.25,-.9],[-.28,-1.3],[-.3,-1.55],[-.32,-1.75],[0,-1],[0,-1.45],[0,-1.7],[0,-1.95],[.22,-.92],[.25,-1.32],[.27,-1.55],[.28,-1.75],[.4,-.8],[.47,-1.1],[.52,-1.28],[.56,-1.45]];
+    const A = 16 / 9, k = .1;
+    const hand = (cx, cy, side, gap) => {
+      const t = OPEN.map(p => [...p]); t[4] = [-.5, -1.1]; t[8] = [-.5 + gap, -1.1];
+      const f = side === 'Left' ? -1 : 1;
+      return { handedness: side, score: .97, points: t.map(([x, y]) => ({ x: cx + x * f * k / A, y: cy + y * k, z: 0 })) };
+    };
+    const t0 = performance.now();
+    window.__fakeHands = now => {
+      const t = (now - t0) / 1000, u = Math.min(1, t / 1.2);
+      if (t < 1.4) return [hand(.47 - .17 * u, .62 - .15 * u, 'Left', .1), hand(.53 + .17 * u, .66 + .15 * u, 'Right', .1)];
+      if (t < 1.8) return [hand(.3, .47, 'Left', 1.2), hand(.7, .81, 'Right', 1.2)];
+      return [];
+    };
+  });
+  let s = await waitFor(s => s.quadrado && s.quadrado.rects >= 1, 8000);
+  check(s.quadrado && s.quadrado.rects === 1, 'duas pinças desenham um quadrado (' + JSON.stringify(s.quadrado) + ')');
+  await page.evaluate(() => document.getElementById('vid').pause()); // congela o vídeo: mesmo quadro com e sem quadrado
+  await page.waitForTimeout(400);
+  const fa = path.join(shots, 'quadrado.png'), fb = path.join(shots, 'quadrado-sem.png');
+  await page.screenshot({ path: fa });
+  await page.keyboard.press('c');
+  s = await waitFor(s => s.quadrado.rects === 0, 2000);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: fb });
+  const yA = await lum(fa), yB = await lum(fb), sum = yA + yB; // negativo: Y(dentro) ≈ 0,93·255 − Y(fora) (escurecimento 0,85 linear ≈ 0,93 em sRGB)
+  check(Math.abs(sum - 237) < 45, `dentro do quadrado o brilho inverte (com ${yA.toFixed(0)}, sem ${yB.toFixed(0)}, soma ${sum.toFixed(0)} ≈ 237)`);
+  await page.evaluate(() => document.getElementById('vid').play());
+  check(s.quadrado.rects === 0, 'tecla C apaga os quadrados');
+  await page.evaluate(() => { window.__fakeHands = null; });
+}
