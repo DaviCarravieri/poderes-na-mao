@@ -137,3 +137,34 @@ export async function modes(page, waitFor, check, shots) {
   check(s.mode === 'blast' && await page.isVisible('#bg'), 'volta para o Kamehameha com os botões');
   check(await page.isDisabled('#train-all'), 'Treinar aparece desabilitado (em breve)');
 }
+
+// Cordas: duas pinças se afastam e soltam (cria a corda), depois um dedo passa por ela (toca)
+export async function cordas(page, waitFor, check, shots) {
+  await page.evaluate(() => { location.hash = ''; });
+  await page.click('#models-btn'); await page.click('#models button[data-mode="cordas"]');
+  await waitFor(s => s.mode === 'cordas', 2000);
+  await page.evaluate(() => {
+    const OPEN = [[0,0],[-.3,-.2],[-.45,-.4],[-.55,-.55],[-.65,-.7],[-.25,-.9],[-.28,-1.3],[-.3,-1.55],[-.32,-1.75],[0,-1],[0,-1.45],[0,-1.7],[0,-1.95],[.22,-.92],[.25,-1.32],[.27,-1.55],[.28,-1.75],[.4,-.8],[.47,-1.1],[.52,-1.28],[.56,-1.45]];
+    const A = 16 / 9, k = .1;
+    const hand = (cx, cy, side, gap) => {
+      const t = OPEN.map(p => [...p]); if (gap != null) { t[4] = [-.5, -1.1]; t[8] = [-.5 + gap, -1.1]; }
+      const f = side === 'Left' ? -1 : 1;
+      return { handedness: side, score: .97, points: t.map(([x, y]) => ({ x: cx + x * f * k / A, y: cy + y * k, z: 0 })) };
+    };
+    const t0 = performance.now();
+    window.__fakeHands = now => {
+      const t = (now - t0) / 1000;
+      if (t < 1.2) { const d = .05 + t / 1.2 * .2; return [hand(.5 - d, .6, 'Left', .1), hand(.5 + d, .6, 'Right', .1)]; }
+      if (t < 1.6) return [hand(.25, .6, 'Left', 1.2), hand(.75, .6, 'Right', 1.2)];
+      return [hand(.5, .67 + .08 * Math.sin((t - 1.6) * 6), 'Right')];
+    };
+  });
+  await page.keyboard.press('c'); // apaga cordas criadas pelas mãos do vídeo de teste
+  let s = await waitFor(s => s.cordas && s.cordas.strings >= 1, 8000);
+  check(s.cordas && s.cordas.strings === 1, 'duas pinças criam uma corda (' + JSON.stringify(s.cordas) + ')');
+  s = await waitFor(s => s.cordas && s.cordas.plucks >= 1, 8000);
+  check(s.cordas && s.cordas.plucks >= 1, 'dedo cruzando a corda toca (' + JSON.stringify(s.cordas) + ')');
+  check(s.cordas.strings === 1, 'tocar não cria corda nova (' + s.cordas.strings + ')');
+  await page.screenshot({ path: path.join(shots, 'cordas.png') });
+  await page.evaluate(() => { window.__fakeHands = null; });
+}

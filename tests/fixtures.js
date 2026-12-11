@@ -55,3 +55,10 @@ export function otherHands({ i = 0, j = .006, rnd = rng(7) } = {}) {
   ];
   return kinds[i % kinds.length]().map(h => jitter(h, j, rnd));
 }
+
+// Mão fazendo pinça: ponta do polegar (4) e do indicador (8) a `gap` escalas de mão uma da outra.
+export function pinchHand({ cx = .5, cy = .6, k = .1, side = 'Right', gap = .1, aspect = ASPECT } = {}) {
+  const tpl = OPEN.map(p => [...p]);
+  tpl[4] = [-.5, -1.1]; tpl[8] = [-.5 + gap, -1.1];
+  return build(tpl, { cx, cy, k, side, aspect });
+}

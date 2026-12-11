@@ -13,6 +13,7 @@ import { createRecorder } from './debug/recorder.js';
 import { createModeSwitcher } from './modes/switcher.js';
 import { createBlastMode } from './modes/blast.js';
 import { createStubMode } from './modes/stub.js';
+import { createCordasMode } from './modes/cordas.js';
 
 window.__loaded = true;
 
@@ -25,7 +26,7 @@ if (DEBUG) window.__app = { state, THREE: null };
 
 const modes = createModeSwitcher([
   createBlastMode({ state, debug: DEBUG, $ }),
-  createStubMode('cordas', 'Cordas'),
+  createCordasMode({ state, $ }),
   createStubMode('quadrado', 'Quadrado'),
 ], 'blast');
 

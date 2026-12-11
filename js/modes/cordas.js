@@ -1,0 +1,66 @@
+// Modelo "Cordas": pinça com as duas mãos (ou pinça e arrasta com uma) cria uma corda.
+// A ponta do indicador cruzando a corda toca a nota, que vem do comprimento (escala pentatônica).
+import { dist } from '../gestures/geometry.js';
+import { createBuilder, stepBuilder } from '../gestures/pinch.js';
+import { noteFor, crossed, addString } from '../gestures/strings.js';
+import { createInstruments, COLORS } from '../audio/instruments.js';
+import { createStringsView } from '../render/strings.js';
+
+const COOLDOWN_MS = 150;
+
+export function createCordasMode({ state, $ }) {
+  let ctx, view, inst, builder = createBuilder(), strings = [], nextId = 1, plucks = 0, timbre = 'piano';
+  let prevTips = new Map();
+  state.cordas = { strings: 0, plucks: 0, timbre };
+
+  const sync = () => { state.cordas = { strings: strings.length, plucks, timbre }; };
+  function clear() { strings = []; view?.clear(); sync(); }
+
+  return {
+    id: 'cordas',
+    name: 'Cordas',
+    get timbre() { return timbre; },
+    set timbre(t) { timbre = t; sync(); },
+    enter(c) {
+      ctx = c;
+      view ??= createStringsView(ctx.stage);
+      inst ??= createInstruments(ctx.ac, ctx.out);
+      view.setVisible(true);
+      $('clear').hidden = false;
+      $('clear').onclick = clear;
+    },
+    exit() {
+      view?.setVisible(false);
+      $('clear').hidden = true;
+      builder = createBuilder(); prevTips = new Map();
+    },
+    onKey(k) { if (k === 'c') { clear(); return true; } return false; },
+    update({ view: hands, now, aspect }) {
+      // 1) construir: pinça → corda
+      const r = stepBuilder(builder, hands, aspect);
+      builder = r.state;
+      if (r.done) {
+        const len = dist(r.done.a, r.done.b, aspect);
+        strings = addString(strings, { id: nextId++, a: r.done.a, b: r.done.b, timbre, color: COLORS[timbre], freq: noteFor(len), pluckAt: -1, lastPluck: -1 });
+      }
+      // 2) tocar: ponta do indicador (8) de cada mão que não está em pinça cruzando uma corda
+      const tips = new Map();
+      hands.forEach((h, i) => {
+        const key = h.handedness + i, tip = h.points[8], prev = prevTips.get(key);
+        tips.set(key, tip);
+        if (!prev || builder.held[h.handedness]) return;
+        for (const s of strings) {
+          if (now - s.lastPluck < COOLDOWN_MS || !crossed(s.a, s.b, prev, tip)) continue;
+          const speed = dist(prev, tip, aspect) * 30; // velocidade do dedo ≈ força do toque
+          inst.play(s.timbre, s.freq, .35 + speed);
+          s.lastPluck = s.pluckAt = now; plucks++;
+        }
+      });
+      prevTips = tips;
+      view.sync(strings, r.preview && { ...r.preview, color: COLORS[timbre] }, now);
+      sync();
+    },
+    panel: () => ({ rows: [['Cordas', String(strings.length)], ['Efeito', timbre], ['Pinça', builder.mode ? (builder.mode === 'two' ? 'duas mãos' : 'uma mão') : '–']] }),
+    log: () => ({ cordas: { ...state.cordas } }),
+  };
+}
