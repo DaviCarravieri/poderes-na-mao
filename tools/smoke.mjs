@@ -4,7 +4,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { chromium, devices } from 'playwright-core';
 
 const args = process.argv.slice(2);
 const flag = f => args.includes(f);
@@ -28,7 +28,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const launchArgs = ['--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${VIDEO}`, '--no-proxy-server', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 launchArgs.push(flag('--deny') ? '--deny-permission-prompts' : '--use-fake-ui-for-media-stream');
 const browser = await chromium.launch({ executablePath: CHROME, args: launchArgs });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+const page = await browser.newPage(flag('--mobile') ? { ...devices['Pixel 7'], acceptDownloads: true } : { viewport: { width: 1280, height: 720 }, acceptDownloads: true });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !/favicon|^INFO:/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -55,6 +55,11 @@ const waitFor = async (fn, ms) => { const t = Date.now(); while (Date.now() - t 
 
 try {
   await page.goto(base + '?debug');
+  if (flag('--mobile')) {
+    const box = await page.locator('#start .card').boundingBox(), vp = page.viewportSize();
+    check(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width && box.y + box.height <= vp.height, `celular: janela de entrada cabe na tela (${JSON.stringify(box)} em ${vp.width}×${vp.height})`);
+    await page.screenshot({ path: path.join(SHOTS, 'celular-entrada.png') });
+  }
   if (!flag('--nocdn')) await page.click('#go');
   if (flag('--nocdn')) {
     await page.waitForTimeout(9000);
@@ -70,7 +75,7 @@ try {
     check(s && s.hands >= 1, 'rastreio encontrou mão (hands=' + (s && s.hands) + ')');
     check(s && s.fps > 0, 'painel mede FPS (' + (s && s.fps) + ')');
     await page.screenshot({ path: path.join(SHOTS, 'etapa1.png') });
-    if (flag('--blast') || flag('--vanish') || flag('--mask') || flag('--train') || flag('--quality') || flag('--rec') || flag('--modes') || flag('--cordas') || flag('--wheel') || flag('--quadrado')) {
+    if (flag('--blast') || flag('--vanish') || flag('--mask') || flag('--train') || flag('--quality') || flag('--rec') || flag('--modes') || flag('--cordas') || flag('--wheel') || flag('--quadrado') || flag('--mobile')) {
       const mod = await import(`./scenarios.mjs`);
       if (flag('--blast')) await mod.blast(page, waitFor, check, SHOTS);
       if (flag('--vanish')) await mod.vanish(page, waitFor, check, SHOTS);
@@ -82,6 +87,7 @@ try {
       if (flag('--cordas')) await mod.cordas(page, waitFor, check, SHOTS);
       if (flag('--wheel')) await mod.wheel(page, waitFor, check, SHOTS);
       if (flag('--quadrado')) await mod.quadrado(page, waitFor, check, SHOTS);
+      if (flag('--mobile')) await mod.mobile(page, waitFor, check, SHOTS);
     }
   }
   check(errors.length === 0, 'sem erros na página' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

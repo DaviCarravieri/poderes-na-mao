@@ -27,6 +27,7 @@
   <nav id="top" class="top" hidden>
     <button id="models-btn" type="button" aria-haspopup="true">Modelos ▾</button>
     <button id="train-all" type="button" disabled title="em breve">Treinar</button>
+    <button id="panel-btn" type="button" aria-controls="panel">Por dentro</button>
     <div id="models" class="menu win" hidden role="menu"></div>
   </nav>
 
@@ -84,7 +85,8 @@
         </ul>
         <p class="actions"><button id="go" type="button">Ligar a câmera</button></p>
         <p id="err" class="err" role="alert"></p>
-        <small>O vídeo não sai do seu computador: tudo roda aqui, no seu navegador.</small>
+        <p class="phone"><b>No celular:</b> apoie o aparelho em pé ou use uma mão só (pinça, arrasta e solta). No iPhone, tire do modo silencioso para ouvir as cordas.</p>
+        <small>O vídeo não sai do seu aparelho: tudo roda aqui, no seu navegador.</small>
       </div>
     </div>
   </section>
@@ -95,7 +97,7 @@
   <h2>Como funciona</h2>
   <p class="lead">Tudo roda no seu navegador, quadro a quadro, cerca de 30 vezes por segundo. Nenhuma imagem vai para servidor.</p>
   <ol class="flow">
-    <li><b>Câmera</b><span>O navegador entrega cada quadro da webcam em 1280×720.</span></li>
+    <li><b>Câmera</b><span>O navegador entrega cada quadro da câmera: 1280×720 no PC, em pé no celular.</span></li>
     <li><b>Visão computacional</b><span>O MediaPipe acha até 2 mãos e devolve 21 pontos 3D de cada uma. Um segundo modelo recorta a pessoa do fundo.</span></li>
     <li><b>Gestos</b><span>Regras de geometria e um classificador treinado por você transformam os pontos em gestos.</span></li>
     <li><b>Efeitos</b><span>Three.js desenha tudo na GPU com shaders e brilho (bloom).</span></li>
@@ -108,6 +110,14 @@
     <article>
       <h3>Selo da fumaça</h3>
       <p>Com as mãos encaixadas, uma tapa a outra, e regra fixa não funciona. Então o selo é aprendido: você grava exemplos, cada quadro vira um vetor de 85 números (pontos relativos ao pulso, divididos pelo tamanho da mão) e um k-vizinhos mais próximos (k = 5) decide se é o selo. Com 80% de confiança por 0,4 s, sobe a fumaça e o shader troca os pixels da pessoa pela foto do fundo, usando a máscara do segmentador.</p>
+    </article>
+    <article>
+      <h3>Cordas</h3>
+      <p>A pinça é a distância entre a ponta do polegar e a do indicador, medida em "tamanhos de mão" para não depender da distância da câmera. Ela fecha abaixo de 0,35 e só abre acima de 0,5: essa folga (histerese) impede a pinça de piscar. Duas pinças viram as pontas de uma corda; a nota sai do comprimento, presa na escala pentatônica de lá menor, então tudo soa afinado. Tocar é geometria: se o caminho da ponta do indicador entre dois quadros cruza o segmento da corda, ela vibra. A roda de efeitos abre quando as 5 pontas dos dedos se juntam e a mão abre em menos de 0,6 s; o ângulo da palma em relação ao centro escolhe o timbre, e os 6 sons são sintetizados com Web Audio.</p>
+    </article>
+    <article>
+      <h3>Quadrado</h3>
+      <p>As duas pinças são cantos opostos de um retângulo. O shader do vídeo recebe até 4 retângulos: dentro deles cada pixel é invertido (em sRGB, como o olho vê) e tem o tom girado no espaço de cor YIQ, mais quanto maior a área. Solto, o quadrado vira um corpo simples: anda com a velocidade que recebeu, perde velocidade aos poucos e quica nas bordas. Uma ponta de dedo que entra nele em movimento passa a velocidade para ele.</p>
     </article>
   </div>
   <p class="foot">Feito por Davi Carravieri · <a href="https://github.com/DaviCarravieri/poderes-na-mao">código aberto no GitHub</a></p>

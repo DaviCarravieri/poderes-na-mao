@@ -106,3 +106,15 @@ body:not([data-mode="blast"]) .only-blast{display:none}
 .wheel text{fill:#fff;font:600 .11px "Segoe UI",Tahoma,sans-serif}
 .wheel .hub{fill:rgba(10,12,16,.85);stroke:rgba(255,255,255,.4);stroke-width:.01}
 .wheel .hub-t{font:700 .14px "Segoe UI",Tahoma,sans-serif}
+
+/* celular em pé: topo à esquerda, sem a etiqueta, botões grandes para o dedo, painel começa fechado */
+@media (orientation: portrait) and (max-width: 820px){
+  .brand{display:none}
+  .top{left:8px;transform:none}
+  .top button,.bar button{min-height:40px;padding:0 14px}
+  .panel{top:56px;right:8px;width:190px;font-size:12px}
+  .bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+  .more{bottom:62px}
+  .toast{bottom:66px}
+  .card h1{font-size:21px}
+}

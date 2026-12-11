@@ -10,6 +10,7 @@ import { createAutoQuality, LEVELS } from './ui/quality.js';
 import { cameraError } from './ui/errors.js';
 import { createFrameLog } from './debug/framelog.js';
 import { createRecorder } from './debug/recorder.js';
+import { cameraConstraints } from './ui/camera.js';
 import { createModeSwitcher } from './modes/switcher.js';
 import { createBlastMode } from './modes/blast.js';
 import { createCordasMode } from './modes/cordas.js';
@@ -46,7 +47,8 @@ async function start() {
   const btn = $('go'), err = $('err');
   btn.disabled = true; err.textContent = ''; btn.textContent = 'Ligando a câmera…';
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: 16 / 9, facingMode: 'user' }, audio: false });
+    const portrait = matchMedia('(orientation: portrait)').matches;
+    const stream = await navigator.mediaDevices.getUserMedia({ video: cameraConstraints({ portrait }), audio: false });
     video.srcObject = stream; await video.play();
     [ac, out] = audio(); // criado no clique: o navegador só libera som depois de um toque
     btn.textContent = 'Carregando o modelo de mãos…';
@@ -55,7 +57,7 @@ async function start() {
     skeleton = createSkeleton(stage);
     if (DEBUG) Object.assign(window.__app, { stage, THREE });
     $('bar').hidden = false; $('top').hidden = false;
-    panel = createPanel($('panel')); panel.setVisible(true);
+    panel = createPanel($('panel')); panel.setVisible(!portrait); // no celular em pé o painel cobriria o vídeo: tecla/aba P abre
     $('start').remove();
     recorder = createRecorder(canvas, {
       getLog: () => frameLog.toJSON(),
@@ -131,6 +133,7 @@ function renderMenu() {
 $('models-btn').addEventListener('click', () => { const m = $('models'); m.hidden = !m.hidden; });
 addEventListener('click', e => { if (!e.target.closest('#top')) $('models').hidden = true; });
 
+$('panel-btn').addEventListener('click', () => panel?.setVisible(!panel.visible));
 $('go').addEventListener('click', start);
 function toggleRec() {
   if (!recorder) return;

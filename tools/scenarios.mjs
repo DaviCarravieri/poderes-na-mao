@@ -255,3 +255,20 @@ export async function quadrado(page, waitFor, check, shots) {
   check(s.quadrado.rects === 0, 'tecla C apaga os quadrados');
   await page.evaluate(() => { window.__fakeHands = null; });
 }
+
+// celular em pé (Pixel 7): topo visível, nada vaza para os lados, painel fechado abre pelo botão, Cordas pelo menu
+export async function mobile(page, waitFor, check, shots) {
+  check(await page.isVisible('#top'), 'celular: topo com Modelos aparece');
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check(over <= 0, 'celular: nada vaza para os lados (' + over + ' px)');
+  check(await page.isHidden('#panel'), 'celular: painel começa fechado');
+  await page.click('#panel-btn');
+  check(await page.isVisible('#panel'), 'celular: botão Por dentro abre o painel');
+  await page.click('#panel-btn');
+  await page.click('#models-btn'); await page.click('#models button[data-mode="cordas"]');
+  const s = await waitFor(s => s.mode === 'cordas', 2000);
+  check(s.mode === 'cordas', 'celular: escolhe Cordas pelo menu');
+  const tb = await page.locator('#top').boundingBox(), vp = page.viewportSize();
+  check(tb.x >= 0 && tb.x + tb.width <= vp.width, 'celular: topo cabe na largura (' + JSON.stringify(tb) + ')');
+  await page.screenshot({ path: path.join(shots, 'celular.png') });
+}
